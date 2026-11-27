@@ -228,7 +228,7 @@ export function AdminThemesTab({
       </div>
 
       {/* 2. Automated Scheduling Card */}
-      <div className="glass-card rounded-[28px] border border-eden-line/70 p-6 bg-[#FAF7F2]/80 space-y-5">
+      <div className="glass-card rounded-[28px] border border-eden-line/70 p-6 bg-eden-inset/80 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-eden-line/40 pb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#042E09] text-[#B28051]">
@@ -248,10 +248,10 @@ export function AdminThemesTab({
             <span
               className={`rounded-full px-3 py-1 text-xs font-bold ${
                 activeSchedule
-                  ? "bg-amber-500/20 text-amber-900 border border-amber-500/30"
+                  ? "bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/30"
                   : scheduleData.manualOverride
-                  ? "bg-gray-200/80 text-gray-700"
-                  : "bg-blue-500/15 text-blue-800"
+                  ? "bg-gray-200/80 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
+                  : "bg-blue-500/15 text-blue-800 dark:text-blue-300"
               }`}
             >
               {activeSchedule
@@ -364,8 +364,8 @@ export function AdminThemesTab({
                 key={theme.id}
                 className={`group glass-card rounded-[26px] p-5 border flex flex-col justify-between transition-all duration-300 relative ${
                   isActive
-                    ? "border-emerald-500/70 shadow-lg ring-2 ring-emerald-500/20 bg-white"
-                    : "border-eden-line/70 hover:border-canva-camel/50 bg-[#FAF7F2]/50 hover:bg-white"
+                    ? "border-emerald-500/70 shadow-lg ring-2 ring-emerald-500/20 bg-eden-surface"
+                    : "border-eden-line/70 hover:border-canva-camel/50 bg-eden-inset/50 hover:bg-eden-surface"
                 }`}
               >
                 {/* Active Live Indicator Badge */}
@@ -532,7 +532,7 @@ export function AdminThemesTab({
         >
           <div className="flex flex-col h-[92vh] w-full max-w-5xl rounded-[32px] bg-eden-bg border border-eden-line shadow-2xl overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-eden-line/60 bg-white p-4 sm:px-6">
+            <div className="flex items-center justify-between border-b border-eden-line/60 bg-eden-surface p-4 sm:px-6">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#042E09] text-[#B28051]">
                   <Eye className="h-4 w-4" />
@@ -555,7 +555,7 @@ export function AdminThemesTab({
                     onClick={() => setPreviewViewport("desktop")}
                     className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       previewViewport === "desktop"
-                        ? "bg-white text-eden-ink shadow-sm"
+                        ? "bg-eden-surface text-eden-ink shadow-sm"
                         : "text-eden-muted hover:text-eden-ink"
                     }`}
                   >
@@ -567,7 +567,7 @@ export function AdminThemesTab({
                     onClick={() => setPreviewViewport("mobile")}
                     className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       previewViewport === "mobile"
-                        ? "bg-white text-eden-ink shadow-sm"
+                        ? "bg-eden-surface text-eden-ink shadow-sm"
                         : "text-eden-muted hover:text-eden-ink"
                     }`}
                   >
@@ -600,7 +600,7 @@ export function AdminThemesTab({
             </div>
 
             {/* Preview Viewport Canvas */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-[#E9ECEF]/60 flex justify-center items-start">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-200/60 dark:bg-black/40 flex justify-center items-start">
               <div
                 style={
                   {
@@ -647,19 +647,19 @@ export function AdminThemesTab({
                     backgroundColor: previewTheme.colors.surface,
                     borderBottom: `1px solid ${previewTheme.colors.borderColor}`,
                   }}
-                  className="px-6 py-4 flex items-center justify-between"
+                  className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
                       style={{
                         backgroundColor: previewTheme.colors.primary,
                         color: previewTheme.colors.accent,
                       }}
-                      className="h-8 w-8 rounded-xl flex items-center justify-center font-bold text-xs"
+                      className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0"
                     >
                       E
                     </span>
-                    <span className="font-serif font-bold text-sm tracking-tight">
+                    <span className="font-serif font-bold text-xs sm:text-sm tracking-tight truncate">
                       The Eden Beach Home Stay
                     </span>
                   </div>
@@ -670,7 +670,7 @@ export function AdminThemesTab({
                       color: previewTheme.colors.buttonText || "#ffffff",
                       borderRadius: previewTheme.buttonStyle.buttonRadius || "4px",
                     }}
-                    className="text-[11px] font-bold uppercase tracking-wider px-3.5 py-1.5 shadow-sm"
+                    className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider px-2.5 sm:px-3.5 py-1.5 shadow-sm shrink-0"
                   >
                     Book Stay
                   </button>
@@ -682,7 +682,7 @@ export function AdminThemesTab({
                     backgroundColor: previewTheme.colors.primary,
                     color: "#FAF7F2",
                   }}
-                  className="p-8 sm:p-12 relative overflow-hidden"
+                  className={`${previewViewport === "mobile" ? "p-5" : "p-8 sm:p-12"} relative overflow-hidden`}
                 >
                   <span
                     style={{ color: previewTheme.colors.accent }}
@@ -690,14 +690,14 @@ export function AdminThemesTab({
                   >
                     Beachfront Sanctuary • Bailur, Murudeshwar
                   </span>
-                  <h1 className="font-serif text-2xl sm:text-4xl font-medium leading-tight text-white max-w-lg">
+                  <h1 className={`font-serif ${previewViewport === "mobile" ? "text-xl leading-snug" : "text-2xl sm:text-4xl leading-tight"} font-medium text-white max-w-lg`}>
                     Your Peaceful Beachfront Escape in Murdeshwar.
                   </h1>
-                  <p className="mt-3 text-xs sm:text-sm text-white/80 max-w-md">
+                  <p className="mt-3 text-xs sm:text-sm text-white/80 max-w-md leading-relaxed">
                     Stay by the sea. Slow down. Make memories. One exclusive private room steps from Tudalli Beach.
                   </p>
 
-                  <div className="mt-6 flex flex-wrap gap-3">
+                  <div className={`mt-6 flex ${previewViewport === "mobile" ? "flex-col" : "flex-wrap"} gap-2.5`}>
                     <button
                       type="button"
                       style={{
@@ -705,7 +705,7 @@ export function AdminThemesTab({
                         color: previewTheme.colors.buttonText || "#ffffff",
                         borderRadius: previewTheme.buttonStyle.buttonRadius || "4px",
                       }}
-                      className="text-xs font-bold uppercase tracking-wider px-4 py-2 shadow-md"
+                      className={`text-xs font-bold uppercase tracking-wider px-4 py-2 shadow-md ${previewViewport === "mobile" ? "w-full text-center" : ""}`}
                     >
                       Explore Room
                     </button>
@@ -716,7 +716,7 @@ export function AdminThemesTab({
                         color: "#FFFFFF",
                         borderRadius: previewTheme.buttonStyle.buttonRadius || "4px",
                       }}
-                      className="border text-xs font-bold uppercase tracking-wider px-4 py-2 hover:bg-white/10"
+                      className={`border text-xs font-bold uppercase tracking-wider px-4 py-2 hover:bg-white/10 ${previewViewport === "mobile" ? "w-full text-center" : ""}`}
                     >
                       WhatsApp Enquiry
                     </button>
@@ -724,7 +724,7 @@ export function AdminThemesTab({
                 </div>
 
                 {/* Simulated Room Card */}
-                <div className="p-6 sm:p-8 space-y-4">
+                <div className={`${previewViewport === "mobile" ? "p-4 space-y-3" : "p-6 sm:p-8 space-y-4"}`}>
                   <span
                     style={{ color: previewTheme.colors.accent }}
                     className="text-[10px] font-bold uppercase tracking-widest block"
@@ -736,16 +736,22 @@ export function AdminThemesTab({
                       backgroundColor: previewTheme.colors.surface,
                       borderColor: previewTheme.colors.borderColor,
                     }}
-                    className="rounded-[24px] p-5 border shadow-sm flex flex-col sm:flex-row gap-5 items-center"
+                    className={`rounded-[24px] border shadow-sm ${
+                      previewViewport === "mobile"
+                        ? "p-4 flex flex-col gap-4 items-stretch"
+                        : "p-5 flex flex-col sm:flex-row gap-5 items-center"
+                    }`}
                   >
                     <div
                       style={{ backgroundColor: previewTheme.colors.secondary }}
-                      className="h-32 w-full sm:w-44 rounded-2xl flex items-center justify-center text-white/50 text-xs font-bold shrink-0"
+                      className={`${
+                        previewViewport === "mobile" ? "h-44 w-full" : "h-32 w-full sm:w-44"
+                      } rounded-2xl flex items-center justify-center text-white/50 text-xs font-bold shrink-0`}
                     >
                       Beachfront Photo
                     </div>
-                    <div className="space-y-2 flex-1">
-                      <h4 className="font-serif text-lg font-bold">
+                    <div className="space-y-2 flex-1 min-w-0">
+                      <h4 className="font-serif text-base sm:text-lg font-bold leading-snug">
                         The Private Beachfront Sanctuary
                       </h4>
                       <p
@@ -754,7 +760,7 @@ export function AdminThemesTab({
                       >
                         Reserved exclusively for your group with 2 main beds + up to 2 optional add-on beds, attached bath, AC & Wi-Fi.
                       </p>
-                      <div className="pt-2 flex items-center justify-between">
+                      <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 dark:border-white/5">
                         <span
                           style={{ color: previewTheme.colors.accent }}
                           className="text-xs font-bold"
@@ -768,7 +774,7 @@ export function AdminThemesTab({
                             color: previewTheme.colors.buttonText || "#ffffff",
                             borderRadius: previewTheme.buttonStyle.buttonRadius || "4px",
                           }}
-                          className="text-[11px] font-bold uppercase px-3 py-1.5"
+                          className="text-[11px] font-bold uppercase px-3.5 py-1.5 shadow-sm shrink-0"
                         >
                           Check Dates
                         </button>
@@ -806,9 +812,9 @@ export function AdminThemesTab({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fade-in"
         >
-          <div className="flex flex-col h-[92vh] w-full max-w-4xl rounded-[32px] bg-white border border-eden-line shadow-2xl overflow-hidden">
+          <div className="flex flex-col h-[92vh] w-full max-w-4xl rounded-[32px] bg-eden-surface border border-eden-line shadow-2xl overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-eden-line/60 p-5 bg-[#FAF7F2]">
+            <div className="flex items-center justify-between border-b border-eden-line/60 p-5 bg-eden-inset">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#042E09] text-[#B28051]">
                   <Edit3 className="h-5 w-5" />
@@ -894,7 +900,7 @@ export function AdminThemesTab({
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {/* Primary Color */}
-                  <div className="p-3 rounded-2xl border border-eden-line bg-[#FAF7F2] space-y-1.5">
+                  <div className="p-3 rounded-2xl border border-eden-line bg-eden-inset space-y-1.5">
                     <span className="text-[11px] font-bold text-eden-ink block">
                       Primary (Dominant Dark)
                     </span>
@@ -919,13 +925,13 @@ export function AdminThemesTab({
                             colors: { ...editingTheme.colors, primary: e.target.value },
                           })
                         }
-                        className="w-full rounded-lg border border-eden-line bg-white px-2 py-1 text-xs font-mono"
+                        className="w-full rounded-lg border border-eden-line bg-eden-input text-eden-ink px-2 py-1 text-xs font-mono"
                       />
                     </div>
                   </div>
 
                   {/* Secondary Color */}
-                  <div className="p-3 rounded-2xl border border-eden-line bg-[#FAF7F2] space-y-1.5">
+                  <div className="p-3 rounded-2xl border border-eden-line bg-eden-inset space-y-1.5">
                     <span className="text-[11px] font-bold text-eden-ink block">
                       Secondary (Supporting Dark)
                     </span>
@@ -950,13 +956,13 @@ export function AdminThemesTab({
                             colors: { ...editingTheme.colors, secondary: e.target.value },
                           })
                         }
-                        className="w-full rounded-lg border border-eden-line bg-white px-2 py-1 text-xs font-mono"
+                        className="w-full rounded-lg border border-eden-line bg-eden-input text-eden-ink px-2 py-1 text-xs font-mono"
                       />
                     </div>
                   </div>
 
                   {/* Accent Color */}
-                  <div className="p-3 rounded-2xl border border-eden-line bg-[#FAF7F2] space-y-1.5">
+                  <div className="p-3 rounded-2xl border border-eden-line bg-eden-inset space-y-1.5">
                     <span className="text-[11px] font-bold text-eden-ink block">
                       Accent (Camel / Gold / Coral)
                     </span>
@@ -985,13 +991,13 @@ export function AdminThemesTab({
                             colors: { ...editingTheme.colors, accent: e.target.value },
                           })
                         }
-                        className="w-full rounded-lg border border-eden-line bg-white px-2 py-1 text-xs font-mono"
+                        className="w-full rounded-lg border border-eden-line bg-eden-input text-eden-ink px-2 py-1 text-xs font-mono"
                       />
                     </div>
                   </div>
 
                   {/* Background Color */}
-                  <div className="p-3 rounded-2xl border border-eden-line bg-[#FAF7F2] space-y-1.5">
+                  <div className="p-3 rounded-2xl border border-eden-line bg-eden-inset space-y-1.5">
                     <span className="text-[11px] font-bold text-eden-ink block">
                       Page Background
                     </span>
@@ -1016,13 +1022,13 @@ export function AdminThemesTab({
                             colors: { ...editingTheme.colors, background: e.target.value },
                           })
                         }
-                        className="w-full rounded-lg border border-eden-line bg-white px-2 py-1 text-xs font-mono"
+                        className="w-full rounded-lg border border-eden-line bg-eden-input text-eden-ink px-2 py-1 text-xs font-mono"
                       />
                     </div>
                   </div>
 
                   {/* Surface / Card Color */}
-                  <div className="p-3 rounded-2xl border border-eden-line bg-[#FAF7F2] space-y-1.5">
+                  <div className="p-3 rounded-2xl border border-eden-line bg-eden-inset space-y-1.5">
                     <span className="text-[11px] font-bold text-eden-ink block">
                       Card / Surface Color
                     </span>
@@ -1047,13 +1053,13 @@ export function AdminThemesTab({
                             colors: { ...editingTheme.colors, surface: e.target.value },
                           })
                         }
-                        className="w-full rounded-lg border border-eden-line bg-white px-2 py-1 text-xs font-mono"
+                        className="w-full rounded-lg border border-eden-line bg-eden-input text-eden-ink px-2 py-1 text-xs font-mono"
                       />
                     </div>
                   </div>
 
                   {/* Text Color */}
-                  <div className="p-3 rounded-2xl border border-eden-line bg-[#FAF7F2] space-y-1.5">
+                  <div className="p-3 rounded-2xl border border-eden-line bg-eden-inset space-y-1.5">
                     <span className="text-[11px] font-bold text-eden-ink block">
                       Ink / Text Color
                     </span>
@@ -1078,7 +1084,7 @@ export function AdminThemesTab({
                             colors: { ...editingTheme.colors, text: e.target.value },
                           })
                         }
-                        className="w-full rounded-lg border border-eden-line bg-white px-2 py-1 text-xs font-mono"
+                        className="w-full rounded-lg border border-eden-line bg-eden-input text-eden-ink px-2 py-1 text-xs font-mono"
                       />
                     </div>
                   </div>
@@ -1171,7 +1177,7 @@ export function AdminThemesTab({
                     </div>
                   </div>
 
-                  <div className="sm:col-span-3">
+                  <div className="col-span-full">
                     <label className="block text-[11px] font-bold uppercase tracking-wider text-eden-soft mb-1">
                       Festive Ribbon Greeting Message
                     </label>
@@ -1196,7 +1202,7 @@ export function AdminThemesTab({
             </div>
 
             {/* Modal Footer Actions */}
-            <div className="flex items-center justify-between border-t border-eden-line/60 p-4 bg-[#FAF7F2]">
+            <div className="flex items-center justify-between border-t border-eden-line/60 p-4 bg-eden-surface">
               <button
                 type="button"
                 onClick={() => setEditingTheme(null)}

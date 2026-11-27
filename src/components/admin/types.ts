@@ -3,6 +3,7 @@ import type {
   PublicAvailabilityBlock,
   PublicCoastGuideSpot,
   PublicGalleryImage,
+  PublicGuestReview,
   PublicHomepageContent,
   PublicMediaItem,
   PublicRoomItem,
@@ -44,5 +45,6 @@ export type AdminInitialData = {
   seo: PublicSeoSettings;
   themes: PublicThemeItem[];
   themeSettings: PublicThemeSettings;
+  reviews?: PublicGuestReview[];
 };
 

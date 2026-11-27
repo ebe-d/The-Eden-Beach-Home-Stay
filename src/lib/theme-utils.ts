@@ -54,9 +54,10 @@ export function resolveEffectiveThemeId(
 export function generateThemeCssVariables(theme: ThemeItem): string {
   const c = theme.colors;
   const btn = theme.buttonStyle;
+  const isDefault = theme.id === "default";
 
   return `
-    :root, [data-theme="${theme.id}"] {
+    :root:not(.dark), [data-theme="${theme.id}"]:not(.dark) {
       --canva-forest: ${c.primary};
       --canva-forest-deep: ${c.primary};
       --canva-olive: ${c.secondary};
@@ -84,12 +85,26 @@ export function generateThemeCssVariables(theme: ThemeItem): string {
       --eden-btn: ${c.buttonBg || c.accent};
       --eden-btn-hover: ${c.buttonHoverBg || c.accentHover};
       --eden-btn-text: ${c.buttonText || "#ffffff"};
-      --eden-btn-radius: ${btn.buttonRadius || "4px"};
+      --eden-btn-radius: ${btn?.buttonRadius || "4px"};
+    }
+
+    ${
+      !isDefault
+        ? `
+    .dark[data-theme="${theme.id}"],
+    .dark [data-theme="${theme.id}"] {
+      --canva-camel: ${c.accent};
+      --canva-camel-hover: ${c.accentHover || c.accent};
+      --eden-accent: ${c.accent};
+      --eden-accent-hover: ${c.accentHover || c.accent};
+      --eden-btn: ${c.buttonBg || c.accent};
+      --eden-btn-hover: ${c.buttonHoverBg || c.accentHover};
+      --eden-btn-radius: ${btn?.buttonRadius || "4px"};
     }
 
     .canva-btn-camel {
       background-color: var(--canva-camel) !important;
-      color: var(--eden-btn-text, #ffffff) !important;
+      color: var(--eden-btn-text) !important;
       border-radius: var(--eden-btn-radius, 4px) !important;
     }
     .canva-btn-camel:hover {
@@ -102,13 +117,16 @@ export function generateThemeCssVariables(theme: ThemeItem): string {
     }
     .canva-btn-outline-camel:hover {
       background-color: var(--canva-camel) !important;
-      color: var(--eden-btn-text, #ffffff) !important;
+      color: var(--eden-btn-text) !important;
     }
     .canva-card-forest {
       background-color: var(--canva-forest) !important;
     }
     .canva-card-olive {
       background-color: var(--canva-olive) !important;
+    }
+    `
+        : ""
     }
   `.trim();
 }

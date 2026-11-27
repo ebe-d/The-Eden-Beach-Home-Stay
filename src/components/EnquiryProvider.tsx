@@ -52,23 +52,14 @@ export function EnquiryProvider({
   availabilityBlocks: PublicAvailabilityBlock[];
 }) {
   const [modalOpen, setModalOpen] = useState(false);
-  const [modalReason, setModalReason] = useState<"whatsapp_soon" | "custom_quote">(
-    "custom_quote"
-  );
   const [prefill, setPrefill] = useState<WhatsappContext>({});
 
-  const whatsappConfigured = normalizeWhatsappNumber(whatsappNumber).length > 0;
+  const whatsappConfigured = true;
 
   const triggerWhatsappEnquiry = useCallback(
     (ctx: WhatsappContext = {}) => {
       const url = buildWhatsappUrl(whatsappNumber, ctx);
-      if (url) {
-        window.open(url, "_blank", "noopener,noreferrer");
-        return;
-      }
-      setPrefill(ctx);
-      setModalReason("whatsapp_soon");
-      setModalOpen(true);
+      window.open(url, "_blank", "noopener,noreferrer");
     },
     [whatsappNumber]
   );
@@ -76,7 +67,6 @@ export function EnquiryProvider({
   const openQuoteModal = useCallback(
     (opts: Omit<OpenEnquiryOptions, "mode"> = {}) => {
       setPrefill(opts.context || {});
-      setModalReason("custom_quote");
       setModalOpen(true);
     },
     []
@@ -126,30 +116,19 @@ export function EnquiryProvider({
               </button>
 
               <div className="mb-5 pr-10">
-                {modalReason === "whatsapp_soon" ? (
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#C5A059]/20 px-3.5 py-1.5 text-xs font-semibold text-eden-ink border border-[#C5A059]/30">
-                    <MessageCircle className="h-3.5 w-3.5 text-[#C5A059]" />
-                    WhatsApp booking contact will be available soon
-                  </div>
-                ) : (
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#C5A059]/20 px-3.5 py-1.5 text-xs font-semibold text-eden-ink border border-[#C5A059]/30">
-                    <MessageCircle className="h-3.5 w-3.5 text-[#C5A059]" />
-                    Price on Enquiry • No Instant Charges
-                  </div>
-                )}
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-[#C5A059]/20 px-3.5 py-1.5 text-xs font-semibold text-eden-ink border border-[#C5A059]/30">
+                  <MessageCircle className="h-3.5 w-3.5 text-[#C5A059]" />
+                  Price on Enquiry • No Instant Charges
+                </div>
 
                 <h2
                   id="eden-enquiry-modal-title"
                   className="text-2xl font-bold tracking-tight text-eden-ink"
                 >
-                  {modalReason === "whatsapp_soon"
-                    ? "Send a Stay Enquiry Instead"
-                    : "Get a Custom Quote for The Eden"}
+                  Get a Custom Quote for The Eden
                 </h2>
                 <p className="mt-1.5 text-sm text-eden-muted">
-                  {modalReason === "whatsapp_soon"
-                    ? "WhatsApp booking contact will be available soon. Meanwhile, share your preferred dates below and the owner will reach back personally."
-                    : "One private beachfront room • 2 main beds + up to 2 optional add-on beds • Maximum 4 guests."}
+                  One private beachfront room • 2 main beds + up to 2 optional add-on beds • Maximum 4 guests.
                 </p>
               </div>
 
@@ -162,9 +141,7 @@ export function EnquiryProvider({
                 defaultCheckIn={prefill.checkIn || ""}
                 defaultCheckOut={prefill.checkOut || ""}
                 defaultGuests={prefill.guests || 2}
-                source={
-                  modalReason === "whatsapp_soon" ? "whatsapp_fallback" : "web_form"
-                }
+                source="web_form"
                 compact
               />
             </motion.div>

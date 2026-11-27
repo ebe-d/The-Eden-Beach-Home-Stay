@@ -97,9 +97,7 @@ export default async function ContactPage() {
             <div className="mt-5 rounded-2xl bg-eden-inset p-4 text-xs leading-relaxed text-eden-ink border border-eden-line/40">
               <div className="font-bold text-[#C5A059]">WhatsApp Enquiry Status</div>
               <p className="mt-1 text-eden-muted">
-                {hasWhatsapp
-                  ? "WhatsApp enquiry chat is active — click below to start a pre-filled chat."
-                  : "WhatsApp booking contact will be available soon. Please use the stay enquiry form on this page and the host will respond shortly."}
+                WhatsApp enquiry chat is active (+91 6363084245) — click below to start a pre-filled chat with your stay details.
               </p>
             </div>
 

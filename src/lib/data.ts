@@ -6,6 +6,7 @@ import {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_COAST_GUIDES,
   DEFAULT_GALLERY_IMAGES,
+  DEFAULT_GUEST_REVIEWS,
   DEFAULT_HOMEPAGE_CONTENT,
   DEFAULT_ROOMS,
   DEFAULT_SEO_SETTINGS,
@@ -16,6 +17,7 @@ import {
   type PublicAvailabilityBlock,
   type PublicCoastGuideSpot,
   type PublicGalleryImage,
+  type PublicGuestReview,
   type PublicHomepageContent,
   type PublicMediaItem,
   type PublicRoomItem,
@@ -30,6 +32,7 @@ import {
   coastGuides,
   enquiries,
   galleryImages,
+  guestReviews,
   homepageContent,
   mediaItems,
   rooms,
@@ -53,6 +56,7 @@ export const CACHE_TAGS = {
   seo: "seo",
   media: "media",
   theme: "theme",
+  reviews: "guest-reviews",
 } as const;
 
 export async function getSiteSettings(): Promise<PublicSiteSettings> {
@@ -80,10 +84,22 @@ export async function readSiteSettingsUncached(): Promise<PublicSiteSettings> {
       return DEFAULT_SITE_SETTINGS;
     }
 
+    const rawWhatsapp = row.whatsappNumber?.trim();
+    const whatsappNumber =
+      !rawWhatsapp || rawWhatsapp === "918050483989" || rawWhatsapp === "8050483989"
+        ? process.env.WHATSAPP_NUMBER?.trim() || "916363084245"
+        : rawWhatsapp;
+
+    const rawPhone = row.contactPhone?.trim();
+    const contactPhone =
+      !rawPhone || rawPhone === "+91 8050483989" || rawPhone === "8050483989"
+        ? "+91 6363084245"
+        : rawPhone;
+
     return {
       businessName: row.businessName,
-      whatsappNumber: row.whatsappNumber,
-      contactPhone: row.contactPhone,
+      whatsappNumber,
+      contactPhone,
       contactEmail: row.contactEmail,
       addressLine: row.addressLine,
       mapLinkUrl: row.mapLinkUrl,
@@ -686,4 +702,85 @@ export async function readActiveThemeConfigUncached(): Promise<PublicThemeItem> 
   const effectiveId = resolveEffectiveThemeId(settings);
   const matched = themesList.find((t) => t.id === effectiveId);
   return matched || themesList[0] || DEFAULT_THEMES[0];
+}
+
+export async function getApprovedReviews(): Promise<PublicGuestReview[]> {
+  "use cache";
+  cacheTag(CACHE_TAGS.reviews);
+  cacheLife("minutes");
+
+  return readApprovedReviewsUncached();
+}
+
+export async function readApprovedReviewsUncached(): Promise<PublicGuestReview[]> {
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  const db = getDb();
+  await ensureCmsTablesExist(db);
+
+  try {
+    const rows = await db
+      .select()
+      .from(guestReviews)
+      .where(eq(guestReviews.status, "approved"))
+      .orderBy(desc(guestReviews.isFeatured), desc(guestReviews.reviewDate), desc(guestReviews.createdAt));
+
+    return rows.map((r) => ({
+      id: r.id,
+      guestName: r.guestName,
+      rating: r.rating,
+      reviewText: r.reviewText,
+      stayContext: r.stayContext,
+      status: r.status as "pending" | "approved" | "rejected",
+      isFeatured: r.isFeatured,
+      source: r.source || "Direct Guest Feedback",
+      originalUrl: r.originalUrl || "",
+      imageUrl: r.imageUrl || "",
+      imageAlt: r.imageAlt || "",
+      // Private evidence is never exposed publicly
+      reviewDate: (r.reviewDate || r.createdAt).toISOString(),
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getAdminReviews(): Promise<PublicGuestReview[]> {
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  const db = getDb();
+  await ensureCmsTablesExist(db);
+
+  try {
+    const rows = await db
+      .select()
+      .from(guestReviews)
+      .orderBy(desc(guestReviews.createdAt));
+
+    return rows.map((r) => ({
+      id: r.id,
+      guestName: r.guestName,
+      rating: r.rating,
+      reviewText: r.reviewText,
+      stayContext: r.stayContext,
+      status: r.status as "pending" | "approved" | "rejected",
+      isFeatured: r.isFeatured,
+      source: r.source || "Direct Guest Feedback",
+      originalUrl: r.originalUrl || "",
+      imageUrl: r.imageUrl || "",
+      imageAlt: r.imageAlt || "",
+      evidenceImageUrl: r.evidenceImageUrl || "",
+      reviewDate: (r.reviewDate || r.createdAt).toISOString(),
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    }));
+  } catch {
+    return [];
+  }
 }

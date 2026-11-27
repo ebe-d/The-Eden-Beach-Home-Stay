@@ -17,14 +17,17 @@ import {
   Loader2,
   LogOut,
   MapPin,
+  MessageSquare,
   Palette,
   RefreshCw,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminAboutTab } from "./AdminAboutTab";
+import { AdminAccountTab } from "./AdminAccountTab";
 import { AdminAvailabilityTab } from "./AdminAvailabilityTab";
 import { AdminCoastGuideTab } from "./AdminCoastGuideTab";
 import { AdminContactTab } from "./AdminContactTab";
@@ -34,6 +37,7 @@ import { AdminGalleryTab } from "./AdminGalleryTab";
 import { AdminHomepageTab } from "./AdminHomepageTab";
 import { AdminMediaTab } from "./AdminMediaTab";
 import { AdminOverviewTab } from "./AdminOverviewTab";
+import { AdminReviewsTab } from "./AdminReviewsTab";
 import { AdminRoomsTab } from "./AdminRoomsTab";
 import { AdminSeoTab } from "./AdminSeoTab";
 import { AdminSettingsTab } from "./AdminSettingsTab";
@@ -54,7 +58,9 @@ export type AdminTab =
   | "themes"
   | "enquiries"
   | "availability"
-  | "gallery";
+  | "gallery"
+  | "reviews"
+  | "account";
 
 export function AdminDashboardClient({
   initialData,
@@ -63,6 +69,8 @@ export function AdminDashboardClient({
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [currentUsername, setCurrentUsername] = useState(initialData.username);
+  const [reviews, setReviews] = useState(initialData.reviews || []);
   const [enquiries, setEnquiries] = useState(initialData.enquiries);
   const [settings, setSettings] = useState(initialData.settings);
   const [gallery, setGallery] = useState(initialData.gallery);
@@ -146,6 +154,24 @@ export function AdminDashboardClient({
     { id: "seo", label: "SEO Manager", icon: Search },
     { id: "themes", label: "Themes & Seasons", icon: Palette, badge: themes.length },
     {
+      id: "reviews",
+      label: "Guest Reviews",
+      icon: MessageSquare,
+      badge:
+        reviews.filter((r) => r.status === "pending").length > 0
+          ? reviews.filter((r) => r.status === "pending").length
+          : reviews.length,
+      badgeColor:
+        reviews.filter((r) => r.status === "pending").length > 0
+          ? "bg-amber-500 text-white font-bold"
+          : undefined,
+    },
+    {
+      id: "account",
+      label: "Account & Security",
+      icon: ShieldCheck,
+    },
+    {
       id: "enquiries",
       label: "Enquiries",
       icon: Inbox,
@@ -186,7 +212,7 @@ export function AdminDashboardClient({
               </span>
             </div>
             <p className="text-xs text-[#F5F2EB]/70">
-              Signed in as <strong className="text-white">{initialData.username}</strong> • Property Owner
+              Signed in as <strong className="text-white">{currentUsername}</strong> • Property Owner
             </p>
           </div>
         </div>
@@ -251,7 +277,7 @@ export function AdminDashboardClient({
       {/* Main CMS Navigation Tab Strip */}
       <nav
         aria-label="CMS Navigation"
-        className="mt-6 flex flex-wrap gap-1.5 border-b border-eden-line/60 pb-3 overflow-x-auto"
+        className="mt-6 flex flex-nowrap sm:flex-wrap gap-1.5 border-b border-eden-line/60 pb-3 overflow-x-auto scroll-smooth"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -386,6 +412,23 @@ export function AdminDashboardClient({
           <AdminGalleryTab
             images={gallery}
             onChange={setGallery}
+            onFeedback={notify}
+          />
+        )}
+        {activeTab === "reviews" && (
+          <AdminReviewsTab
+            reviews={reviews}
+            onChange={setReviews}
+            onFeedback={notify}
+          />
+        )}
+        {activeTab === "account" && (
+          <AdminAccountTab
+            currentUsername={currentUsername}
+            onUsernameChanged={(newU) => {
+              setCurrentUsername(newU);
+              notify(`Username updated to ${newU}`);
+            }}
             onFeedback={notify}
           />
         )}

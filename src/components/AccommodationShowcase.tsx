@@ -73,25 +73,25 @@ export function AccommodationShowcase({
               </p>
 
               {/* Inclusions Pill Bar */}
-              <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-white/95">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-md border border-white/15">
-                  <Users className="h-3.5 w-3.5 text-[#C5A059]" />
+              <div className="mt-6 flex flex-wrap gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-white/95">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 sm:px-3 py-1 sm:py-1.5 backdrop-blur-md border border-white/15">
+                  <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#C5A059]" />
                   Max {maxGuests} Guests
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-md border border-white/15">
-                  <BedDouble className="h-3.5 w-3.5 text-[#C5A059]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 sm:px-3 py-1 sm:py-1.5 backdrop-blur-md border border-white/15">
+                  <BedDouble className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#C5A059]" />
                   {bedInfo}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-md border border-white/15">
-                  <Snowflake className="h-3.5 w-3.5 text-[#C5A059]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 sm:px-3 py-1 sm:py-1.5 backdrop-blur-md border border-white/15">
+                  <Snowflake className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#C5A059]" />
                   Air Conditioned
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-md border border-white/15">
-                  <Wifi className="h-3.5 w-3.5 text-[#C5A059]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 sm:px-3 py-1 sm:py-1.5 backdrop-blur-md border border-white/15">
+                  <Wifi className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#C5A059]" />
                   Free Wi-Fi
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 backdrop-blur-md border border-white/15">
-                  <Bath className="h-3.5 w-3.5 text-[#C5A059]" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 sm:px-3 py-1 sm:py-1.5 backdrop-blur-md border border-white/15">
+                  <Bath className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#C5A059]" />
                   Private Bathroom
                 </span>
               </div>
@@ -153,7 +153,7 @@ export function AccommodationShowcase({
             </div>
 
             {/* Bottom Half: Solid Luxury Navy Block */}
-            <div className="bg-[#0E1829] border-t border-[#C5A059]/20 p-6 sm:p-8 flex flex-1 flex-col justify-between text-white">
+            <div className="bg-[#0E1829] border-t border-[#C5A059]/20 p-5 sm:p-8 flex flex-1 flex-col justify-between text-white">
               <div>
                 <p className="text-xs uppercase tracking-widest text-[#F5F2EB]/80 font-medium">
                   Up to 4 guests | 2 Main beds + 2 Optional add-on beds
@@ -181,15 +181,15 @@ export function AccommodationShowcase({
                 </ul>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/15">
+              <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-white/15">
                 <BookYourStayButton
                   label="Book Now"
                   context={{ packageType: "Room Only" }}
-                  className="py-2.5 px-5 text-xs"
+                  className="py-2.5 px-5 text-xs w-full sm:w-auto text-center"
                 />
                 <Link
                   href="/stay"
-                  className="text-xs uppercase tracking-widest text-white hover:text-[#C5A059] transition-colors font-bold inline-flex items-center gap-1"
+                  className="text-xs uppercase tracking-widest text-white hover:text-[#C5A059] transition-colors font-bold inline-flex items-center justify-center gap-1 py-1 sm:py-0"
                 >
                   <span>More Details</span>
                   <ArrowRight className="h-3 w-3" />
@@ -215,7 +215,7 @@ export function AccommodationShowcase({
             </div>
 
             {/* Bottom Half: Solid Luxury Navy Block */}
-            <div className="bg-[#0E1829] border-t border-[#C5A059]/20 p-6 sm:p-8 flex flex-1 flex-col justify-between text-white">
+            <div className="bg-[#0E1829] border-t border-[#C5A059]/20 p-5 sm:p-8 flex flex-1 flex-col justify-between text-white">
               <div>
                 <p className="text-xs uppercase tracking-widest text-[#F5F2EB]/80 font-medium">
                   Up to 4 guests | Breakfast + choice of Lunch or Dinner
@@ -243,15 +243,15 @@ export function AccommodationShowcase({
                 </ul>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/15">
+              <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-white/15">
                 <BookYourStayButton
                   label="Book Now"
                   context={{ packageType: "Breakfast + Dinner" }}
-                  className="py-2.5 px-5 text-xs"
+                  className="py-2.5 px-5 text-xs w-full sm:w-auto text-center"
                 />
                 <Link
                   href="/packages"
-                  className="text-xs uppercase tracking-widest text-white hover:text-[#C5A059] transition-colors font-bold inline-flex items-center gap-1"
+                  className="text-xs uppercase tracking-widest text-white hover:text-[#C5A059] transition-colors font-bold inline-flex items-center justify-center gap-1 py-1 sm:py-0"
                 >
                   <span>More Details</span>
                   <ArrowRight className="h-3 w-3" />

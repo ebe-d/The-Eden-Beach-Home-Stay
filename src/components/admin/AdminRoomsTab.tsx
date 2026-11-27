@@ -570,13 +570,13 @@ export function AdminRoomsTab({
 
             {/* Delete Confirmation Banner */}
             {deletingId === room.id && (
-              <div className="bg-rose-50 border-t border-rose-200 p-4 flex items-center justify-between text-xs text-rose-900">
+              <div className="bg-rose-50 dark:bg-rose-950/60 border-t border-rose-200 dark:border-rose-800/60 p-4 flex items-center justify-between text-xs text-rose-900 dark:text-rose-200">
                 <span>Are you sure you want to delete this room listing?</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setDeletingId(null)}
-                    className="rounded-lg px-2.5 py-1 text-slate-600 hover:bg-white"
+                    className="rounded-lg px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-eden-surface"
                   >
                     Cancel
                   </button>

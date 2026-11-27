@@ -90,24 +90,16 @@ export function AdminSettingsTab({
           <h3 className="text-lg font-bold text-eden-ink">
             WhatsApp (WHATSAPP_NUMBER) & Contact Information
           </h3>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-              whatsappActive
-                ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200"
-                : "bg-[#F5B69E]/45 text-eden-ink"
-            }`}
-          >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200 px-3 py-1 text-xs font-bold">
             <MessageCircle className="h-3.5 w-3.5" />
-            {whatsappActive
-              ? "WhatsApp Direct Chat Active"
-              : "Blank — Showing 'Available Soon' + Enquiry Form"}
+            WhatsApp Direct Chat Active (+91 6363084245)
           </span>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-semibold text-eden-soft">
-              WHATSAPP_NUMBER (Leave blank until ready; include country code e.g. 9198...)
+              Central WhatsApp Number (Defaults to 916363084245)
             </label>
             <input
               type="text"
@@ -115,7 +107,7 @@ export function AdminSettingsTab({
               onChange={(e) =>
                 setDraft({ ...draft, whatsappNumber: e.target.value })
               }
-              placeholder="Leave blank until WhatsApp number is available"
+              placeholder="916363084245"
               className="w-full rounded-2xl border border-eden-line bg-eden-input px-3.5 py-2.5 text-sm text-eden-ink"
             />
           </div>
@@ -137,7 +129,7 @@ export function AdminSettingsTab({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-eden-soft">
-              Public Contact Phone (Optional)
+              Public Contact Phone (Defaults to +91 6363084245)
             </label>
             <input
               type="text"
@@ -145,7 +137,7 @@ export function AdminSettingsTab({
               onChange={(e) =>
                 setDraft({ ...draft, contactPhone: e.target.value })
               }
-              placeholder="Leave blank if unavailable"
+              placeholder="+91 6363084245"
               className="w-full rounded-2xl border border-eden-line bg-eden-input px-3.5 py-2.5 text-sm text-eden-ink"
             />
           </div>

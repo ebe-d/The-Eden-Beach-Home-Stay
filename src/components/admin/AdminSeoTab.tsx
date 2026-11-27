@@ -238,22 +238,22 @@ export function AdminSeoTab({
               Google Search Result Preview
             </span>
 
-            <div className="rounded-2xl bg-white p-4 text-left shadow-sm border border-slate-200 space-y-1">
-              <div className="flex items-center gap-2 text-xs text-slate-700">
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-[10px] font-bold">
+            <div className="rounded-2xl bg-white dark:bg-eden-surface p-4 text-left shadow-sm border border-slate-200 dark:border-eden-line space-y-1">
+              <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 dark:bg-eden-inset text-[10px] font-bold text-eden-ink">
                   E
                 </div>
                 <div className="truncate">
                   theedenbeachhomestay.com
-                  <span className="text-slate-400"> › stay</span>
+                  <span className="text-slate-400 dark:text-slate-500"> › stay</span>
                 </div>
               </div>
 
-              <h4 className="text-sm sm:text-base font-semibold text-[#1a0dab] hover:underline line-clamp-1 leading-snug">
+              <h4 className="text-sm sm:text-base font-semibold text-[#1a0dab] dark:text-[#8ab4f8] hover:underline line-clamp-1 leading-snug">
                 {seo.metaTitle || "The Eden Beach Home Stay"}
               </h4>
 
-              <p className="text-xs text-[#4d5156] line-clamp-2 leading-relaxed">
+              <p className="text-xs text-[#4d5156] dark:text-[#bdc1c6] line-clamp-2 leading-relaxed">
                 {seo.metaDescription || "No description set yet."}
               </p>
             </div>
@@ -266,8 +266,8 @@ export function AdminSeoTab({
               Social Card Preview (WhatsApp / Facebook / X)
             </span>
 
-            <div className="rounded-2xl overflow-hidden bg-white shadow-sm border border-slate-200">
-              <div className="relative aspect-[16/9] w-full bg-slate-100 overflow-hidden">
+            <div className="rounded-2xl overflow-hidden bg-white dark:bg-eden-surface shadow-sm border border-slate-200 dark:border-eden-line">
+              <div className="relative aspect-[16/9] w-full bg-slate-100 dark:bg-eden-inset overflow-hidden">
                 <CoastalImage
                   src={seo.ogImageUrl || seo.ogImageUrl}
                   alt="Social preview"
@@ -275,14 +275,14 @@ export function AdminSeoTab({
                   className="object-cover"
                 />
               </div>
-              <div className="p-3.5 space-y-1 bg-slate-50">
-                <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold block">
+              <div className="p-3.5 space-y-1 bg-slate-50 dark:bg-eden-inset">
+                <span className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold block">
                   theedenbeachhomestay.com
                 </span>
-                <div className="text-xs font-bold text-slate-900 truncate">
+                <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                   {seo.ogTitle || seo.metaTitle}
                 </div>
-                <p className="text-[11px] text-slate-600 line-clamp-1">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1">
                   {seo.ogDescription || seo.metaDescription}
                 </p>
               </div>

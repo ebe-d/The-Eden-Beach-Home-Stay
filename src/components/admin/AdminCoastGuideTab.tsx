@@ -219,7 +219,7 @@ export function AdminCoastGuideTab({
               className="w-full rounded-2xl border border-eden-line bg-eden-input px-3.5 py-2 text-sm text-eden-ink"
             />
           </div>
-          <div className="sm:col-span-3">
+          <div className="col-span-full">
             <label className="mb-1 block text-xs font-semibold text-eden-soft">
               Short Description *
             </label>
@@ -231,7 +231,7 @@ export function AdminCoastGuideTab({
               className="w-full rounded-2xl border border-eden-line bg-eden-input px-3.5 py-2 text-sm text-eden-ink"
             />
           </div>
-          <div className="sm:col-span-3">
+          <div className="col-span-full">
             <label className="mb-1 block text-xs font-semibold text-eden-soft">
               Practical Visitor Notes *
             </label>

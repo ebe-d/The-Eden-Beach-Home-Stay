@@ -14,6 +14,7 @@ import { CoastalImage } from "@/components/CoastalImage";
 import { FacilityIcon } from "@/components/FacilityIcon";
 import { GalleryGrid } from "@/components/GalleryGrid";
 import { GuestExperiencesSection } from "@/components/GuestExperiencesSection";
+import { GuestReviewsSection } from "@/components/GuestReviewsSection";
 import { HeroQuickEnquiryCard } from "@/components/HeroQuickEnquiryCard";
 import { HomestayIntroduction } from "@/components/HomestayIntroduction";
 import {
@@ -33,6 +34,7 @@ import { HERO_STOCK_IMAGE } from "@/db/defaults";
 import { COAST_DESTINATIONS } from "@/db/schema";
 import {
   getAboutContent,
+  getApprovedReviews,
   getAvailabilityBlocks,
   getCoastGuides,
   getGalleryImages,
@@ -50,7 +52,7 @@ export const metadata = buildPageMetadata({
 });
 
 export default async function HomePage() {
-  const [settings, gallery, guides, availability, homepage, rooms, about] =
+  const [settings, gallery, guides, availability, homepage, rooms, about, reviews] =
     await Promise.all([
       getSiteSettings(),
       getGalleryImages(),
@@ -59,6 +61,7 @@ export default async function HomePage() {
       getHomepageContent(),
       getRooms(),
       getAboutContent(),
+      getApprovedReviews(),
     ]);
 
   const jsonLd = buildLodgingJsonLd(settings);
@@ -353,7 +356,12 @@ export default async function HomePage() {
         </ScrollReveal>
       </section>
 
-      {/* 7. EXPLORE MURUDESHWAR & THE COAST TEASER */}
+      {/* 7. GUEST REVIEWS & RATINGS */}
+      <ScrollReveal>
+        <GuestReviewsSection reviews={reviews} />
+      </ScrollReveal>
+
+      {/* 8. EXPLORE MURUDESHWAR & THE COAST TEASER */}
       <ScrollReveal>
         <div className="overflow-hidden rounded-[32px] border border-canva-camel/30 bg-canva-forest p-6 sm:p-10 lg:p-12 text-white shadow-2xl">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
@@ -417,9 +425,9 @@ export default async function HomePage() {
         </div>
       </ScrollReveal>
 
-      {/* 8. DIRECT BOOKING ENQUIRY SECTION */}
+      {/* 9. DIRECT BOOKING ENQUIRY SECTION */}
       <ScrollReveal className="scroll-mt-24" id="enquire">
-        <div className="overflow-hidden rounded-[32px] border border-canva-camel/25 bg-white dark:bg-canva-forest p-6 sm:p-10 lg:p-14 shadow-2xl">
+        <div className="overflow-hidden rounded-[32px] border border-canva-camel/25 glass-card p-6 sm:p-10 lg:p-14 shadow-2xl">
           <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5 flex flex-col justify-between">
               <div>

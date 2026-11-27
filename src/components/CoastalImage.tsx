@@ -1,7 +1,7 @@
 "use client";
 
 import Image, { type ImageProps } from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const OPTIMIZED_HOSTS = new Set([
   "images.unsplash.com",
@@ -10,6 +10,7 @@ const OPTIMIZED_HOSTS = new Set([
 ]);
 
 function isOptimizedSource(src: string): boolean {
+  if (!src || typeof src !== "string" || src.trim().length === 0) return false;
   if (src.startsWith("/")) return true;
   try {
     const parsed = new URL(src);
@@ -31,7 +32,17 @@ export function CoastalImage({
   unoptimized,
   ...rest
 }: CoastalImageProps) {
-  const [imgSrc, setImgSrc] = useState(src);
+  const safeInitialSrc =
+    src && typeof src === "string" && src.trim().length > 0 ? src : fallbackSrc;
+  const [imgSrc, setImgSrc] = useState(safeInitialSrc);
+
+  useEffect(() => {
+    if (src && typeof src === "string" && src.trim().length > 0) {
+      setImgSrc(src);
+    } else {
+      setImgSrc(fallbackSrc);
+    }
+  }, [src, fallbackSrc]);
 
   const shouldBypassOptimizer =
     unoptimized !== undefined ? unoptimized : !isOptimizedSource(imgSrc);
