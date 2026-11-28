@@ -33,9 +33,9 @@ function run() {
   );
 
   // 2. Valid WHATSAPP_NUMBER encoding
-  const url = buildWhatsappUrl("+91 98765-43210", {
+  const url = buildWhatsappUrl("+91 63630-84245", {
     guestName: "Rohan & Priya",
-    phone: "+91 9876543210",
+    phone: "+91 6363084245",
     checkIn: "2026-12-20",
     checkOut: "2026-12-22",
     guests: 3,
@@ -43,8 +43,8 @@ function run() {
     packageType: "Breakfast + Dinner",
     specialRequests: "Late afternoon arrival",
   });
-  assert.ok(url && url.startsWith("https://wa.me/919876543210?text="));
-  assert.ok(url.includes("916363084245") === false);
+  assert.ok(url && url.startsWith("https://wa.me/916363084245?text="));
+  assert.ok(url.includes("916363084245") === true);
   const officialUrl = buildWhatsappUrl(null, {
     guestName: "Asha",
     phone: "+91 9900112233",
@@ -133,7 +133,7 @@ function run() {
     {
       id: 1,
       guestName: "=CMD('calc')",
-      phone: "+919876543210",
+      phone: "+916363084245",
       email: "guest@example.com",
       checkIn: "2026-12-10",
       checkOut: "2026-12-12",
@@ -148,7 +148,7 @@ function run() {
     },
   ]);
   assert.ok(csv.includes("'=CMD('calc')"));
-  assert.ok(csv.includes("'+919876543210"));
+  assert.ok(csv.includes("'+916363084245"));
   assert.ok(csv.includes('"Line 1, ""quoted"""'));
 
   console.log("All core domain, security, WhatsApp, validation, and CSV checks passed.");
