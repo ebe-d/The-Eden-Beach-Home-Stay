@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { getDb } from "./index";
-import { themes, themeSettings } from "./schema";
-import { DEFAULT_THEMES } from "./defaults";
+import { adminUsers, guestReviews, themes, themeSettings } from "./schema";
+import { DEFAULT_GUEST_REVIEWS, DEFAULT_THEMES } from "./defaults";
 
 let hasMigrated = false;
 
@@ -180,6 +180,92 @@ export async function ensureCmsTablesExist(db: ReturnType<typeof getDb>) {
   } catch {
     // Fail gracefully on read-only or restricted environments
   }
+
+  // 9. admin_users table & columns for session versioning
+  await executeSafe(
+    db,
+    sql`
+      CREATE TABLE IF NOT EXISTS admin_users (
+        id SERIAL PRIMARY KEY,
+        username TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        session_version INTEGER NOT NULL DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+      );
+    `
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 1;`
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL;`
+  );
+
+  // 10. guest_reviews table (schema only, NO fake reviews seeded)
+  await executeSafe(
+    db,
+    sql`
+      CREATE TABLE IF NOT EXISTS guest_reviews (
+        id SERIAL PRIMARY KEY,
+        guest_name TEXT NOT NULL,
+        rating INTEGER NOT NULL DEFAULT 5,
+        review_text TEXT NOT NULL,
+        stay_context TEXT NOT NULL DEFAULT 'Coastal Beachfront Stay',
+        status TEXT NOT NULL DEFAULT 'pending',
+        is_featured BOOLEAN NOT NULL DEFAULT false,
+        source TEXT NOT NULL DEFAULT 'Direct Guest Feedback',
+        original_url TEXT NOT NULL DEFAULT '',
+        image_url TEXT NOT NULL DEFAULT '',
+        image_alt TEXT NOT NULL DEFAULT '',
+        evidence_image_url TEXT NOT NULL DEFAULT '',
+        review_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+      );
+    `
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE guest_reviews ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'Direct Guest Feedback';`
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE guest_reviews ADD COLUMN IF NOT EXISTS original_url TEXT NOT NULL DEFAULT '';`
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE guest_reviews ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';`
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE guest_reviews ADD COLUMN IF NOT EXISTS image_alt TEXT NOT NULL DEFAULT '';`
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE guest_reviews ADD COLUMN IF NOT EXISTS evidence_image_url TEXT NOT NULL DEFAULT '';`
+  );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE guest_reviews ADD COLUMN IF NOT EXISTS review_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL;`
+  );
+
+  // 11. rate_limits table for persistent cross-instance rate limiting (Amplify/Lambda compatible)
+  await executeSafe(
+    db,
+    sql`
+      CREATE TABLE IF NOT EXISTS rate_limits (
+        key TEXT PRIMARY KEY,
+        attempts INTEGER NOT NULL DEFAULT 1,
+        blocked_until TIMESTAMP,
+        first_attempt_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        last_attempt_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        reset_at TIMESTAMP NOT NULL
+      );
+    `
+  );
 
   hasMigrated = true;
 }

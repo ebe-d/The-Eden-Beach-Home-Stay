@@ -57,26 +57,48 @@
   --canva-camel-hover: #dfba73;
   --canva-sand: #121e31;
   --canva-cream: #070d18;
-  --canva-charcoal: #f8fafc;
+  --canva-charcoal: #faf7f2;
 
   /* NIGHT MODE (The exact visual identity of the embossed gold on deep textured midnight navy card) */
-  --eden-bg: #070d18;
+  --eden-bg: #0b1320;
   --eden-surface: #0e1829;
   --eden-inset: #142238;
-  --eden-input: #0a1220;
+  --eden-input: #0e1829;
   --eden-pill: rgba(14, 24, 41, 0.94);
   --eden-border: rgba(197, 160, 89, 0.28);
-  --eden-line: rgba(212, 175, 55, 0.16);
-  --eden-ink: #f8fafc;
-  --eden-ink-soft: #cbd5e1;
-  --eden-muted: #8d9eb5;
+  --eden-line: rgba(197, 160, 89, 0.18);
+  --eden-ink: #faf7f2;
+  --eden-ink-soft: #e2d9cc;
+  --eden-muted: #9aa8bc;
   --eden-btn: #c5a059;
   --eden-btn-hover: #dfba73;
-  --eden-btn-text: #070d18;
+  --eden-btn-text: #0b1320;
   --eden-blue: #dfba73;
   --eden-peach: #c5a059;
-  --eden-gold: #dfba73;
+  --eden-gold: #c5a059;
   --eden-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.75), 0 0 25px -8px rgba(197, 160, 89, 0.14);
+}
+
+.dark input,
+.dark textarea,
+.dark select {
+  color-scheme: dark;
+}
+
+.dark select option {
+  background-color: var(--eden-surface);
+  color: var(--eden-ink);
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: var(--eden-muted);
+  opacity: 0.75;
+}
+
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) sepia(20%) saturate(200%) hue-rotate(5deg);
+  cursor: pointer;
 }
 
 @theme inline {

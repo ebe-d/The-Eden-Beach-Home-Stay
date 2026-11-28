@@ -21,14 +21,21 @@ import {
 } from "../lib/whatsapp";
 
 function run() {
-  // 1. Central WHATSAPP_NUMBER blank behavior
+  // 1. Central WHATSAPP_NUMBER default & fallback behavior
   assert.equal(normalizeWhatsappNumber(""), "");
   assert.equal(normalizeWhatsappNumber("   "), "");
-  assert.equal(buildWhatsappUrl("", { guestName: "Asha" }), null);
+  assert.equal(normalizeWhatsappNumber("", true), "916363084245");
+  assert.equal(
+    buildWhatsappUrl("", { guestName: "Asha" }).startsWith(
+      "https://wa.me/916363084245?text="
+    ),
+    true
+  );
 
   // 2. Valid WHATSAPP_NUMBER encoding
   const url = buildWhatsappUrl("+91 98765-43210", {
     guestName: "Rohan & Priya",
+    phone: "+91 9876543210",
     checkIn: "2026-12-20",
     checkOut: "2026-12-22",
     guests: 3,
@@ -37,11 +44,17 @@ function run() {
     specialRequests: "Late afternoon arrival",
   });
   assert.ok(url && url.startsWith("https://wa.me/919876543210?text="));
+  assert.ok(url.includes("916363084245") === false);
+  const officialUrl = buildWhatsappUrl(null, {
+    guestName: "Asha",
+    phone: "+91 9900112233",
+  });
+  assert.ok(officialUrl.startsWith("https://wa.me/916363084245?text="));
   const msg = buildWhatsappMessage({
     guestName: "Rohan",
     packageType: "Room Only",
   });
-  assert.match(msg, /Request|current price and availability|quote/i);
+  assert.match(msg, /Request|current price and availability|quote|enquire/i);
 
   // 3. Enquiry validation rules (dates + max 4 guests + max 2 add-on beds)
   const today = getTodayIsoDate();

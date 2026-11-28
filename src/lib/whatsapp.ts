@@ -1,5 +1,10 @@
+export const OFFICIAL_WHATSAPP_NUMBER = "916363084245";
+export const OFFICIAL_WHATSAPP_DISPLAY = "+91 6363084245";
+
 export type WhatsappContext = {
   guestName?: string;
+  phone?: string;
+  email?: string;
   checkIn?: string;
   checkOut?: string;
   guests?: number;
@@ -10,23 +15,30 @@ export type WhatsappContext = {
 
 /**
  * Normalizes a configured WHATSAPP_NUMBER into clean international digits (no '+' or spaces).
- * Returns empty string if blank or not yet configured.
+ * If blank or invalid, falls back to the official central WhatsApp number unless fallbackToOfficial is false.
  */
-export function normalizeWhatsappNumber(raw: string | null | undefined): string {
-  if (!raw) return "";
+export function normalizeWhatsappNumber(
+  raw: string | null | undefined,
+  fallbackToOfficial = false
+): string {
+  if (!raw) return fallbackToOfficial ? OFFICIAL_WHATSAPP_NUMBER : "";
   const digits = raw.replace(/[^\d]/g, "");
-  if (digits.length < 8 || digits.length > 15) return "";
+  if (digits.length < 8 || digits.length > 15) {
+    return fallbackToOfficial ? OFFICIAL_WHATSAPP_NUMBER : "";
+  }
   return digits;
 }
 
 export function buildWhatsappMessage(ctx: WhatsappContext = {}): string {
-  const name = ctx.guestName?.trim() || "[Your Name]";
+  const name = ctx.guestName?.trim() || "[Guest Name]";
+  const phoneLine = ctx.phone?.trim() ? `\n• Phone / WhatsApp: ${ctx.phone.trim()}` : "";
+  const emailLine = ctx.email?.trim() ? `\n• Email: ${ctx.email.trim()}` : "";
   const dates =
     ctx.checkIn && ctx.checkOut
       ? `${ctx.checkIn} to ${ctx.checkOut}`
       : ctx.checkIn
         ? `Check-in: ${ctx.checkIn}`
-        : "[Preferred Check-in & Check-out Dates]";
+        : "[Preferred Dates]";
   const guestsLine =
     typeof ctx.guests === "number" && ctx.guests >= 1
       ? `${ctx.guests} guest${ctx.guests > 1 ? "s" : ""}`
@@ -36,32 +48,34 @@ export function buildWhatsappMessage(ctx: WhatsappContext = {}): string {
       ? ` (with ${ctx.addonBeds} optional add-on bed${ctx.addonBeds > 1 ? "s" : ""})`
       : "";
   const pkg = ctx.packageType?.trim() || "Room Only / Breakfast + One Meal";
-  const notes = ctx.specialRequests?.trim() || "None";
+  const notes = ctx.specialRequests?.trim()
+    ? `\n• Special Requests: ${ctx.specialRequests.trim()}`
+    : "\n• Special Requests: None";
 
   return [
     "Hello The Eden – Beach Homestay (Murdeshwar),",
     "I would like to request current availability and pricing for a stay:",
     "",
-    `• Guest Name: ${name}`,
+    `• Guest Name: ${name}${phoneLine}${emailLine}`,
     `• Dates: ${dates}`,
     `• Guests: ${guestsLine}${bedsLine}`,
-    `• Selected Package: ${pkg}`,
-    `• Special Requests: ${notes}`,
+    `• Selected Package: ${pkg}${notes}`,
     "",
     "Please share the current price quote and room availability. Thank you!",
   ].join("\n");
 }
 
 /**
- * Returns a properly encoded WhatsApp click-to-chat URL when WHATSAPP_NUMBER is configured,
- * or null when WHATSAPP_NUMBER is blank so the UI can show the friendly fallback notice.
+ * Returns a properly encoded WhatsApp click-to-chat URL.
+ * Always targets the configured central WhatsApp number or the official fallback (916363084245).
+ * Format: https://wa.me/916363084245?text=ENCODED_MESSAGE
  */
 export function buildWhatsappUrl(
   whatsappNumber: string | null | undefined,
   ctx: WhatsappContext = {}
-): string | null {
-  const digits = normalizeWhatsappNumber(whatsappNumber);
-  if (!digits) return null;
+): string {
+  const digits =
+    normalizeWhatsappNumber(whatsappNumber) || OFFICIAL_WHATSAPP_NUMBER;
   const text = buildWhatsappMessage(ctx);
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }

@@ -145,7 +145,49 @@ export const adminUsers = pgTable("admin_users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  sessionVersion: integer("session_version").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
+export const REVIEW_SOURCES = [
+  "Direct Guest Feedback",
+  "Google Maps",
+  "TripAdvisor",
+  "Booking.com",
+  "Facebook",
+  "Other",
+] as const;
+export type ReviewSource = (typeof REVIEW_SOURCES)[number];
+
+export const guestReviews = pgTable("guest_reviews", {
+  id: serial("id").primaryKey(),
+  guestName: text("guest_name").notNull(),
+  rating: integer("rating").notNull().default(5),
+  reviewText: text("review_text").notNull(),
+  stayContext: text("stay_context").notNull().default("Coastal Beachfront Stay"),
+  status: text("status").notNull().default("pending"),
+  isFeatured: boolean("is_featured").notNull().default(false),
+  source: text("source").notNull().default("Direct Guest Feedback"),
+  originalUrl: text("original_url").notNull().default(""),
+  imageUrl: text("image_url").notNull().default(""),
+  imageAlt: text("image_alt").notNull().default(""),
+  evidenceImageUrl: text("evidence_image_url").notNull().default(""),
+  reviewDate: timestamp("review_date").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull().default(1),
+  blockedUntil: timestamp("blocked_until"),
+  firstAttemptAt: timestamp("first_attempt_at").defaultNow().notNull(),
+  lastAttemptAt: timestamp("last_attempt_at").defaultNow().notNull(),
+  resetAt: timestamp("reset_at").notNull(),
 });
 
 export type HeroSlide = {

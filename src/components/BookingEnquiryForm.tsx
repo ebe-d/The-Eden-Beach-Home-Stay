@@ -75,6 +75,7 @@ export function BookingEnquiryForm({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<number | null>(null);
+  const [lastWhatsappUrl, setLastWhatsappUrl] = useState<string | null>(null);
 
   const overlapWarning = useMemo(() => {
     if (!checkIn || !checkOut || checkOut <= checkIn) return null;
@@ -88,6 +89,8 @@ export function BookingEnquiryForm({
   const contextualWhatsappUrl = useMemo(() => {
     return buildWhatsappUrl(whatsappNumber, {
       guestName,
+      phone,
+      email,
       checkIn,
       checkOut,
       guests,
@@ -98,6 +101,8 @@ export function BookingEnquiryForm({
   }, [
     whatsappNumber,
     guestName,
+    phone,
+    email,
     checkIn,
     checkOut,
     guests,
@@ -106,31 +111,70 @@ export function BookingEnquiryForm({
     specialRequests,
   ]);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function validateForm(): boolean {
     setErrorMsg(null);
 
     if (!guestName.trim() || guestName.trim().length < 2) {
-      setErrorMsg("Please enter your full name.");
-      return;
+      setErrorMsg("Please enter your full name (at least 2 characters).");
+      return false;
     }
     const phoneDigits = phone.replace(/[^\d]/g, "");
     if (phoneDigits.length < 7 || phoneDigits.length > 15) {
       setErrorMsg("Please enter a valid phone number (7 to 15 digits).");
-      return;
+      return false;
     }
     const currentToday = today || getLocalTodayIso();
     if (!checkIn || checkIn < currentToday) {
       setErrorMsg("Please select a valid check-in date (today or later).");
-      return;
+      return false;
     }
     if (!checkOut || checkOut <= checkIn) {
       setErrorMsg("Check-out date must be after the check-in date.");
-      return;
+      return false;
     }
     if (guests < 1 || guests > 4) {
       setErrorMsg("Guest count must be between 1 and 4.");
-      return;
+      return false;
+    }
+    if (overlapWarning) {
+      setErrorMsg(
+        `Selected dates overlap a marked ${overlapWarning.status} period (${overlapWarning.startDate} to ${overlapWarning.endDate}). Please choose alternate dates.`
+      );
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Primary enquiry flow:
+   * 1. Validate all required fields
+   * 2. Generate URL-encoded WhatsApp message
+   * 3. Open WhatsApp on mobile or WhatsApp Web on desktop
+   * 4. Asynchronously log enquiry to DB for owner dashboard audit
+   * 5. Display confirmation with direct re-open link
+   */
+  async function handleSubmitWhatsapp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!validateForm()) return;
+
+    const waUrl = buildWhatsappUrl(whatsappNumber, {
+      guestName,
+      phone,
+      email,
+      checkIn,
+      checkOut,
+      guests,
+      addonBeds,
+      packageType,
+      specialRequests,
+    });
+    setLastWhatsappUrl(waUrl);
+
+    // Step 5: Open WhatsApp immediately on mobile or WhatsApp Web on desktop
+    try {
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      // Fallback handled by the confirmation screen link
     }
 
     setSubmitting(true);
@@ -148,7 +192,43 @@ export function BookingEnquiryForm({
           packageType,
           addonBeds,
           specialRequests,
-          source,
+          source: "whatsapp",
+        }),
+      });
+      const data = (await res.json()) as { id?: number };
+      setSubmittedId(data.id ?? 1);
+      onSuccess?.();
+    } catch {
+      // Even if network log fails, WhatsApp has already opened
+      setSubmittedId(1);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  /**
+   * Optional web-form submission for guests preferring email/phone callbacks without WhatsApp
+   */
+  async function handleWebOnlySubmit(e: React.MouseEvent) {
+    e.preventDefault();
+    if (!validateForm()) return;
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          guestName,
+          phone,
+          email,
+          checkIn,
+          checkOut,
+          guests,
+          packageType,
+          addonBeds,
+          specialRequests,
+          source: "web_form",
         }),
       });
       const data = (await res.json()) as { id?: number; error?: string };
@@ -156,6 +236,7 @@ export function BookingEnquiryForm({
         setErrorMsg(data.error || "Unable to submit enquiry right now.");
         return;
       }
+      setLastWhatsappUrl(null);
       setSubmittedId(data.id ?? 1);
       onSuccess?.();
     } catch {
@@ -172,30 +253,35 @@ export function BookingEnquiryForm({
           <CheckCircle2 className="h-6 w-6" />
         </div>
         <h3 className="text-xl font-bold text-eden-ink">
-          Enquiry Received (#{submittedId})
+          {lastWhatsappUrl ? "Enquiry Prepared for WhatsApp" : "Enquiry Received"} (#{submittedId})
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-eden-muted">
           Thank you, <span className="font-semibold text-eden-ink">{guestName}</span>.{" "}
           {bookingDisclaimer}
         </p>
         <p className="mt-3 text-xs font-medium text-eden-soft">
-          The owner will respond personally with availability and current pricing.
+          {lastWhatsappUrl
+            ? "Your pre-filled WhatsApp message is ready. Review and send your message in WhatsApp to connect directly with the owner for availability and pricing."
+            : "The owner will respond personally with availability and current pricing."}
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          {contextualWhatsappUrl && (
+          {lastWhatsappUrl && (
             <a
-              href={contextualWhatsappUrl}
+              href={lastWhatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-eden-btn px-5 py-2.5 text-sm font-semibold text-eden-btn-ink transition hover:bg-eden-btn-hover"
             >
               <MessageCircle className="h-4 w-4" />
-              Also Send via WhatsApp
+              Open WhatsApp Chat (+91 6363084245)
             </a>
           )}
           <button
             type="button"
-            onClick={() => setSubmittedId(null)}
+            onClick={() => {
+              setSubmittedId(null);
+              setLastWhatsappUrl(null);
+            }}
             className="rounded-full border border-eden-line bg-eden-surface px-5 py-2.5 text-sm font-semibold text-eden-ink transition hover:opacity-90"
           >
             Submit Another Enquiry
@@ -206,8 +292,8 @@ export function BookingEnquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className={compact ? "space-y-4" : "space-y-5"}>
-      <div className="rounded-2xl border border-[#F5B69E]/55 bg-[#F5B69E]/18 px-4 py-3 text-xs leading-relaxed text-eden-ink">
+    <form onSubmit={handleSubmitWhatsapp} className={compact ? "space-y-4" : "space-y-5"}>
+      <div className="rounded-2xl border border-[#C5A059]/35 bg-[#C5A059]/10 dark:border-[#C5A059]/40 dark:bg-[#C5A059]/15 px-4 py-3 text-xs leading-relaxed text-eden-ink">
         <span className="font-semibold">Enquiry Notice:</span> {bookingDisclaimer}{" "}
         All prices are shared individually on enquiry.
       </div>
@@ -424,27 +510,29 @@ export function BookingEnquiryForm({
         <button
           type="submit"
           disabled={submitting || Boolean(overlapWarning)}
-          className="btn-interactive active:scale-[0.98] hover:-translate-y-0.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-eden-btn px-6 py-3 text-sm font-semibold text-eden-btn-ink shadow-md hover:shadow-lg transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto"
+          className="btn-interactive active:scale-[0.98] hover:-translate-y-0.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-eden-btn px-6 py-3 text-sm font-semibold text-eden-btn-ink shadow-md hover:shadow-lg transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto cursor-pointer"
+        >
+          {submitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <MessageCircle className="h-4 w-4" />
+          )}
+          Send Enquiry on WhatsApp
+        </button>
+
+        <button
+          type="button"
+          onClick={handleWebOnlySubmit}
+          disabled={submitting || Boolean(overlapWarning)}
+          className="btn-interactive active:scale-[0.98] hover:-translate-y-0.5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-eden-line bg-eden-inset px-5 py-3 text-sm font-semibold text-eden-ink shadow-sm hover:shadow transition-all duration-200 hover:border-[#C5A059] disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto cursor-pointer"
         >
           {submitting ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Send className="h-4 w-4" />
           )}
-          Send Stay Enquiry
+          Submit Web Form Only
         </button>
-
-        {hasWhatsapp && contextualWhatsappUrl && (
-          <a
-            href={contextualWhatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-interactive active:scale-[0.98] hover:-translate-y-0.5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#C5A059]/40 bg-[#C5A059]/15 px-5 py-3 text-sm font-semibold text-eden-ink shadow-sm hover:shadow transition-all duration-200 hover:bg-[#C5A059]/25 sm:w-auto"
-          >
-            <MessageCircle className="h-4 w-4" />
-            Ask for Price on WhatsApp
-          </a>
-        )}
       </div>
     </form>
   );

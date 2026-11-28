@@ -226,8 +226,8 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
 
 export const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
   businessName: "The Eden – Beach Homestay",
-  whatsappNumber: process.env.WHATSAPP_NUMBER?.trim() ?? "",
-  contactPhone: "",
+  whatsappNumber: process.env.WHATSAPP_NUMBER?.trim() || "916363084245",
+  contactPhone: "+91 6363084245",
   contactEmail: "",
   addressLine: "Murdeshwar, Karnataka, India – 581350",
   mapLinkUrl:
@@ -1042,4 +1042,24 @@ export const DEFAULT_THEME_SETTINGS: PublicThemeSettings = {
   returnToThemeId: "default",
   updatedAt: "2026-11-18T00:00:00.000Z",
 };
+
+export type PublicGuestReview = {
+  id: number;
+  guestName: string;
+  rating: number;
+  reviewText: string;
+  stayContext: string;
+  status: "pending" | "approved" | "rejected";
+  isFeatured: boolean;
+  source: string;
+  originalUrl?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  evidenceImageUrl?: string;
+  reviewDate?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const DEFAULT_GUEST_REVIEWS: Array<Omit<PublicGuestReview, "id" | "createdAt" | "updatedAt">> = [];
 

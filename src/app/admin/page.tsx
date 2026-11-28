@@ -11,6 +11,7 @@ import {
   getAdminCoastGuides,
   getAdminEnquiries,
   getAdminGalleryImages,
+  getAdminReviews,
   getAdminRooms,
   readAboutContentUncached,
   readAvailabilityBlocksUncached,
@@ -80,6 +81,7 @@ async function AdminWorkspaceLoader() {
     seo,
     themesList,
     themeSettingsData,
+    reviewsList,
   ] = await Promise.all([
     getAdminEnquiries(),
     readSiteSettingsUncached(),
@@ -93,6 +95,7 @@ async function AdminWorkspaceLoader() {
     readSeoSettingsUncached(),
     readThemesUncached(),
     readThemeSettingsUncached(),
+    getAdminReviews(),
   ]);
 
   return (
@@ -115,6 +118,7 @@ async function AdminWorkspaceLoader() {
         seo,
         themes: themesList,
         themeSettings: themeSettingsData,
+        reviews: reviewsList,
       }}
     />
   );

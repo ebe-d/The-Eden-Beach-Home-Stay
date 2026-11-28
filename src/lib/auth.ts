@@ -7,6 +7,76 @@ import { adminUsers } from "@/db/schema";
 export const ADMIN_COOKIE_NAME = "eden_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 
+// Rate-limiting / brute-force tracker for login attempts
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+
+type FailedAttempt = {
+  count: number;
+  lockedUntil?: number;
+};
+
+const failedLoginTracker = new Map<string, FailedAttempt>();
+
+export function checkLoginRateLimit(identifier: string): {
+  allowed: boolean;
+  retryAfterSeconds?: number;
+  attemptsLeft: number;
+} {
+  const key = identifier.trim().toLowerCase();
+  const now = Date.now();
+  const record = failedLoginTracker.get(key);
+
+  if (!record) {
+    return { allowed: true, attemptsLeft: MAX_FAILED_ATTEMPTS };
+  }
+
+  if (record.lockedUntil && record.lockedUntil > now) {
+    const retryAfterSeconds = Math.ceil((record.lockedUntil - now) / 1000);
+    return { allowed: false, retryAfterSeconds, attemptsLeft: 0 };
+  }
+
+  if (record.lockedUntil && record.lockedUntil <= now) {
+    failedLoginTracker.delete(key);
+    return { allowed: true, attemptsLeft: MAX_FAILED_ATTEMPTS };
+  }
+
+  const attemptsLeft = Math.max(0, MAX_FAILED_ATTEMPTS - record.count);
+  return { allowed: true, attemptsLeft };
+}
+
+export function recordFailedLogin(identifier: string): {
+  locked: boolean;
+  attemptsLeft: number;
+  retryAfterSeconds?: number;
+} {
+  const key = identifier.trim().toLowerCase();
+  const now = Date.now();
+  const record = failedLoginTracker.get(key) || { count: 0 };
+  record.count += 1;
+
+  if (record.count >= MAX_FAILED_ATTEMPTS) {
+    record.lockedUntil = now + LOCKOUT_DURATION_MS;
+    failedLoginTracker.set(key, record);
+    return {
+      locked: true,
+      attemptsLeft: 0,
+      retryAfterSeconds: Math.ceil(LOCKOUT_DURATION_MS / 1000),
+    };
+  }
+
+  failedLoginTracker.set(key, record);
+  return {
+    locked: false,
+    attemptsLeft: MAX_FAILED_ATTEMPTS - record.count,
+  };
+}
+
+export function resetFailedLogin(identifier: string): void {
+  const key = identifier.trim().toLowerCase();
+  failedLoginTracker.delete(key);
+}
+
 export function hashPasswordScrypt(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -19,11 +89,11 @@ export function isValidScryptHash(storedHash: string): boolean {
   const [, salt, hexDigest] = parts;
   return Boolean(
     salt &&
-      hexDigest &&
-      /^[0-9a-f]+$/i.test(salt) &&
-      /^[0-9a-f]+$/i.test(hexDigest) &&
-      hexDigest.length % 2 === 0 &&
-      hexDigest.length >= 64
+    hexDigest &&
+    /^[0-9a-f]+$/i.test(salt) &&
+    /^[0-9a-f]+$/i.test(hexDigest) &&
+    hexDigest.length % 2 === 0 &&
+    hexDigest.length >= 64
   );
 }
 
@@ -162,14 +232,14 @@ function safeStringEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export function createSessionToken(username: string): string {
+export function createSessionToken(username: string, sessionVersion = 1): string {
   const secret = getSessionSecret();
   if (!secret) {
     throw new Error("ADMIN_SESSION_SECRET is not configured.");
   }
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
   const payload = Buffer.from(
-    JSON.stringify({ sub: username.trim().toLowerCase(), exp })
+    JSON.stringify({ sub: username.trim().toLowerCase(), v: sessionVersion, exp })
   ).toString("base64url");
   const sig = crypto
     .createHmac("sha256", secret)
@@ -181,6 +251,7 @@ export function createSessionToken(username: string): string {
 export function verifySessionToken(token: string | undefined): {
   valid: boolean;
   username?: string;
+  sessionVersion?: number;
 } {
   if (!token) return { valid: false };
   const secret = getSessionSecret();
@@ -203,14 +274,14 @@ export function verifySessionToken(token: string | undefined): {
   try {
     const parsed = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
-    ) as { sub?: string; exp?: number };
+    ) as { sub?: string; exp?: number; v?: number };
     if (!parsed.sub || typeof parsed.exp !== "number") {
       return { valid: false };
     }
     if (parsed.exp < Math.floor(Date.now() / 1000)) {
       return { valid: false };
     }
-    return { valid: true, username: parsed.sub };
+    return { valid: true, username: parsed.sub, sessionVersion: parsed.v ?? 1 };
   } catch {
     return { valid: false };
   }
@@ -223,9 +294,121 @@ export async function getAdminSession(): Promise<{
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
   const verified = verifySessionToken(token);
-  if (!verified.valid) {
+  if (!verified.valid || !verified.username) {
     return { authenticated: false };
   }
+
+  // If PostgreSQL is configured, verify that sessionVersion matches active DB user
+  if (isDatabaseConfigured()) {
+    try {
+      const db = getDb();
+      const [user] = await db
+        .select()
+        .from(adminUsers)
+        .where(eq(adminUsers.username, verified.username.toLowerCase()))
+        .limit(1);
+
+      // If record exists and has sessionVersion, invalidate session if versions mismatch
+      if (user && typeof user.sessionVersion === "number") {
+        if (verified.sessionVersion !== undefined && user.sessionVersion !== verified.sessionVersion) {
+          return { authenticated: false };
+        }
+        return { authenticated: true, username: user.username };
+      }
+    } catch {
+      // Fallback gracefully if database table not yet populated
+    }
+  }
+
   return { authenticated: true, username: verified.username };
+}
+
+export async function updateOwnerCredentials(
+  currentUsername: string,
+  currentPassword: string,
+  newUsername?: string,
+  newPassword?: string
+): Promise<{
+  ok: boolean;
+  reason?: string;
+  updatedUsername?: string;
+  newToken?: string;
+}> {
+  // 1. Verify current credentials strictly
+  const currentVerification = await verifyAdminCredentials(
+    currentUsername,
+    currentPassword
+  );
+  if (!currentVerification.ok) {
+    return { ok: false, reason: "Current password does not match." };
+  }
+
+  if (!isDatabaseConfigured()) {
+    return {
+      ok: false,
+      reason: "PostgreSQL database is required to store updated owner credentials.",
+    };
+  }
+
+  const db = getDb();
+  const targetUsername = (newUsername?.trim() || currentUsername).trim();
+  if (targetUsername.length < 2) {
+    return { ok: false, reason: "Username must be at least 2 characters long." };
+  }
+
+  let targetHash: string | undefined;
+  if (newPassword && newPassword.length > 0) {
+    if (newPassword.length < 12) {
+      return { ok: false, reason: "New password must be at least 12 characters long." };
+    }
+    targetHash = hashPasswordScrypt(newPassword);
+  }
+
+  try {
+    // Check if user exists in admin_users table
+    const [existingUser] = await db
+      .select()
+      .from(adminUsers)
+      .where(eq(adminUsers.username, currentUsername.toLowerCase()))
+      .limit(1);
+
+    const nextSessionVersion = ((existingUser?.sessionVersion ?? 1) + 1);
+
+    if (existingUser) {
+      await db
+        .update(adminUsers)
+        .set({
+          username: targetUsername.toLowerCase(),
+          passwordHash: targetHash || existingUser.passwordHash,
+          sessionVersion: nextSessionVersion,
+          updatedAt: new Date(),
+        })
+        .where(eq(adminUsers.id, existingUser.id));
+    } else {
+      // First time saving owner to PostgreSQL from environment credentials
+      const envHash = process.env.ADMIN_PASSWORD_HASH?.trim();
+      const initialHash = targetHash || (envHash && isValidScryptHash(envHash) ? envHash : hashPasswordScrypt(currentPassword));
+      await db.insert(adminUsers).values({
+        username: targetUsername.toLowerCase(),
+        passwordHash: initialHash,
+        sessionVersion: nextSessionVersion,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    }
+
+    // Generate fresh session token with incremented sessionVersion (invalidates all other sessions)
+    const newToken = createSessionToken(targetUsername, nextSessionVersion);
+    return {
+      ok: true,
+      updatedUsername: targetUsername,
+      newToken,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      reason: err?.message || "Failed to update credentials in database.",
+    };
+  }
 }
 
