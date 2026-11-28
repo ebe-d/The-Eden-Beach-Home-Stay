@@ -114,7 +114,7 @@ export function AdminContactTab({
                 type="text"
                 value={form.whatsappNumber}
                 onChange={(e) => update("whatsappNumber", e.target.value)}
-                placeholder="+91 98765 43210"
+                placeholder="+91 63630 84245"
                 className="w-full rounded-2xl border border-eden-line bg-eden-input px-4 py-2.5 text-sm text-eden-ink outline-none focus:border-[#C5A059]"
               />
               <div className="mt-1.5 text-[11px] text-eden-muted">
