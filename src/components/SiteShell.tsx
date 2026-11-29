@@ -394,7 +394,7 @@ export function SiteShell({
                 <strong className="text-white">Accommodation:</strong> One Private Room (Max 4 guests)
               </p>
               <p className="leading-relaxed">
-                <strong className="text-white">Bed Setup:</strong> 2 Main Beds + 2 Optional Add-on Beds
+                <strong className="text-white">Bed Setup:</strong> 1 Main Bed + Optional Extra Sleeping Arrangements
               </p>
               {settings.contactPhone && (
                 <p>

@@ -37,7 +37,7 @@ export function serializeEnquiriesCsv(
     "Check-Out",
     "Guests",
     "Package",
-    "Add-on Beds",
+    "Extra Sleeping Arrangements",
     "Special Requests",
     "Status",
     "Internal Notes",

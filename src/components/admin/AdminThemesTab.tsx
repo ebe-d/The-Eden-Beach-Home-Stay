@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Save,
   Smartphone,
+  Snowflake,
   Sparkles,
   Trash2,
   X,
@@ -24,6 +25,7 @@ import {
 import type { PublicThemeItem, PublicThemeSettings } from "@/db/defaults";
 import { DEFAULT_THEMES } from "@/db/defaults";
 import { isScheduleActive } from "@/lib/theme-utils";
+import { ChristmasWinterWonderland } from "@/components/ChristmasWinterWonderland";
 
 export function AdminThemesTab({
   themes: initialThemes,
@@ -46,6 +48,21 @@ export function AdminThemesTab({
   // Editor modal state
   const [editingTheme, setEditingTheme] = useState<PublicThemeItem | null>(null);
   const [savingTheme, setSavingTheme] = useState(false);
+
+  // Christmas Winter Wonderland state & controls
+  const christmasThemeItem =
+    themesList.find((t) => t.id === "christmas") ||
+    DEFAULT_THEMES.find((t) => t.id === "christmas")!;
+  const isChristmasActive = settings.activeThemeId === "christmas";
+
+  const [christmasSettings, setChristmasSettings] = useState({
+    snowfallEnabled: christmasThemeItem.decorations?.snowfallEnabled ?? true,
+    snowfallIntensity: (christmasThemeItem.decorations?.snowfallIntensity || "medium") as "light" | "medium" | "heavy",
+    stickersEnabled: christmasThemeItem.decorations?.stickersEnabled ?? true,
+    stickerIntensity: (christmasThemeItem.decorations?.stickerIntensity || "normal") as "minimal" | "normal",
+  });
+  const [savingChristmas, setSavingChristmas] = useState(false);
+  const [showChristmasAnimationPreview, setShowChristmasAnimationPreview] = useState(false);
 
   // Schedule form state
   const [scheduleData, setScheduleData] = useState({
@@ -86,6 +103,41 @@ export function AdminThemesTab({
   async function handleResetToDefault() {
     if (!window.confirm("Reset public website appearance to the Default Forest & Sand theme?")) return;
     await handleActivateTheme("default");
+  }
+
+  // Save Christmas Winter Wonderland settings persistently
+  async function handleSaveChristmasSettings() {
+    setSavingChristmas(true);
+    try {
+      const updatedTheme: PublicThemeItem = {
+        ...christmasThemeItem,
+        name: christmasThemeItem.name || "Christmas – Blue Winter Wonderland",
+        decorations: {
+          ...christmasThemeItem.decorations,
+          snowfallEnabled: christmasSettings.snowfallEnabled,
+          snowfallIntensity: christmasSettings.snowfallIntensity,
+          stickersEnabled: christmasSettings.stickersEnabled,
+          stickerIntensity: christmasSettings.stickerIntensity,
+        },
+      };
+
+      const res = await fetch(`/api/admin/themes/christmas`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedTheme),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        onFeedback(data.error || "Failed to save Christmas theme settings.", true);
+        return;
+      }
+      setThemesList(data.themes);
+      onFeedback("Christmas Blue Winter Wonderland settings saved persistently!");
+    } catch {
+      onFeedback("Network error while saving Christmas settings.", true);
+    } finally {
+      setSavingChristmas(false);
+    }
   }
 
   // Save schedule settings
@@ -340,6 +392,290 @@ export function AdminThemesTab({
             </button>
           </div>
         </form>
+      </div>
+
+      {/* 2.5 Christmas Theme – Blue Winter Wonderland Manager */}
+      <div className="glass-card rounded-[28px] border border-[#70A3D8]/40 p-6 sm:p-7 bg-gradient-to-br from-[#0B192C]/95 via-[#0E233D]/95 to-[#081525]/95 text-white shadow-xl relative overflow-hidden space-y-6">
+        {/* Soft Ambient Ice Glow Backdrop */}
+        <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#70A3D8]/15 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#C5A059]/10 blur-3xl pointer-events-none" />
+
+        {/* Header with Title, Status & 1-Click Activate/Deactivate */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5 relative z-10">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1E3E62] to-[#0B192C] border border-[#70A3D8]/40 text-[#93C5FD] shadow-md">
+              <Snowflake className="h-5 w-5" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-white tracking-wide">
+                  Christmas – Blue Winter Wonderland
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                    isChristmasActive
+                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                      : "bg-white/10 text-slate-300 border border-white/15"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isChristmasActive ? "bg-emerald-400 animate-pulse" : "bg-slate-400"
+                    }`}
+                  />
+                  <span>{isChristmasActive ? "Active on Live Website" : "Inactive (Normal Theme Active)"}</span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Magical coastal winter evening with falling snow, delicate silver stars, and floating coastal decorations.
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Activate / Deactivate Action & Animation Preview Toggle */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setPreviewTheme({
+                  ...christmasThemeItem,
+                  decorations: {
+                    ...christmasThemeItem.decorations,
+                    snowfallEnabled: christmasSettings.snowfallEnabled,
+                    snowfallIntensity: christmasSettings.snowfallIntensity,
+                    stickersEnabled: christmasSettings.stickersEnabled,
+                    stickerIntensity: christmasSettings.stickerIntensity,
+                  },
+                })
+              }
+              className="flex items-center gap-1.5 text-xs py-2 px-3.5 rounded-xl border border-white/20 bg-white/10 text-slate-200 hover:bg-white/15 hover:text-white font-bold transition shadow-sm"
+              title="Preview complete website layout before activating"
+            >
+              <Eye className="h-3.5 w-3.5 text-[#93C5FD]" />
+              <span>Preview Theme</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowChristmasAnimationPreview(!showChristmasAnimationPreview)}
+              className={`flex items-center gap-1.5 text-xs py-2 px-3.5 rounded-xl border font-bold transition shadow-sm ${
+                showChristmasAnimationPreview
+                  ? "bg-[#70A3D8]/25 border-[#70A3D8] text-white"
+                  : "bg-white/10 border-white/20 text-slate-200 hover:bg-white/15 hover:text-white"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{showChristmasAnimationPreview ? "Hide Animation Stage" : "Animation Stage"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleActivateTheme(isChristmasActive ? "default" : "christmas")}
+              disabled={activatingId === "christmas" || activatingId === "default"}
+              className={`flex items-center gap-1.5 text-xs py-2 px-4 rounded-xl font-bold transition shadow-md ${
+                isChristmasActive
+                  ? "bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40"
+                  : "bg-gradient-to-r from-[#C5A059] to-[#DFBA73] hover:from-[#DFBA73] hover:to-[#C5A059] text-[#0B1320]"
+              }`}
+            >
+              {activatingId === "christmas" || activatingId === "default" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : isChristmasActive ? (
+                <>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Deactivate (Return to Default)</span>
+                </>
+              ) : (
+                <>
+                  <Zap className="h-3.5 w-3.5" />
+                  <span>Activate Christmas Theme (Go Live)</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Live Animation Preview Window (Toggleable) */}
+        {showChristmasAnimationPreview && (
+          <div className="relative rounded-2xl border border-[#70A3D8]/50 bg-[#071324] p-6 overflow-hidden min-h-[220px] shadow-inner transition-all duration-300">
+            {/* Interactive Snowfall & Floating Stickers Preview Component */}
+            <ChristmasWinterWonderland
+              snowfallEnabled={christmasSettings.snowfallEnabled}
+              snowfallIntensity={christmasSettings.snowfallIntensity}
+              stickersEnabled={christmasSettings.stickersEnabled}
+              stickerIntensity={christmasSettings.stickerIntensity}
+              isInteractivePreview
+            />
+
+            {/* Simulated Content in Preview Stage to verify that decorations never block content */}
+            <div className="relative z-10 max-w-lg mx-auto text-center space-y-2 py-4 pointer-events-none">
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C5A059] block">
+                The Eden Beach Home Stay • Live Effect Preview
+              </span>
+              <h3 className="font-serif text-2xl font-bold text-white drop-shadow">
+                Blue Winter Wonderland by the Arabian Sea
+              </h3>
+              <p className="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
+                Notice how the realistic snow drifts smoothly and the luxury silver decorations float weightlessly without covering text or booking buttons.
+              </p>
+              <div className="pt-2 flex justify-center gap-2">
+                <span className="inline-block py-1.5 px-4 rounded-lg bg-[#C5A059] text-[#0B1320] text-xs font-bold shadow-md">
+                  Check Dates / Enquire
+                </span>
+                <span className="inline-block py-1.5 px-4 rounded-lg bg-white/10 text-white text-xs font-bold border border-white/20">
+                  Explore Beach Room
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Owner Controls Grid: Snowfall & Stickers */}
+        <div className="grid gap-5 sm:grid-cols-2 relative z-10">
+          {/* 1. Snowfall Controls */}
+          <div className="rounded-2xl border border-white/15 bg-white/5 p-4 sm:p-5 space-y-3.5 backdrop-blur-sm">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={christmasSettings.snowfallEnabled}
+                  onChange={(e) =>
+                    setChristmasSettings((prev) => ({
+                      ...prev,
+                      snowfallEnabled: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded text-[#70A3D8] cursor-pointer"
+                />
+                <span>1. Continuous Falling Snow</span>
+              </label>
+              <span
+                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  christmasSettings.snowfallEnabled
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-white/10 text-slate-400"
+                }`}
+              >
+                {christmasSettings.snowfallEnabled ? "Enabled" : "Disabled"}
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                Snowfall Intensity
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(["light", "medium", "heavy"] as const).map((level) => (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() =>
+                      setChristmasSettings((prev) => ({
+                        ...prev,
+                        snowfallIntensity: level,
+                      }))
+                    }
+                    className={`py-2 px-3 rounded-xl text-xs font-bold capitalize transition border ${
+                      christmasSettings.snowfallIntensity === level
+                        ? "bg-[#70A3D8] text-[#071324] border-[#93C5FD] shadow-md"
+                        : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {level}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[10px] text-slate-400 mt-1 block">
+                {christmasSettings.snowfallIntensity === "light" && "Gentle, airy coastal snowfall (low density)."}
+                {christmasSettings.snowfallIntensity === "medium" && "Balanced, realistic snowfall with gentle horizontal drift."}
+                {christmasSettings.snowfallIntensity === "heavy" && "Rich, magical winter blizzard with multi-tier depth."}
+              </span>
+            </div>
+          </div>
+
+          {/* 2. Floating Stickers Controls */}
+          <div className="rounded-2xl border border-white/15 bg-white/5 p-4 sm:p-5 space-y-3.5 backdrop-blur-sm">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={christmasSettings.stickersEnabled}
+                  onChange={(e) =>
+                    setChristmasSettings((prev) => ({
+                      ...prev,
+                      stickersEnabled: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded text-[#70A3D8] cursor-pointer"
+                />
+                <span>2. Floating Christmas Stickers</span>
+              </label>
+              <span
+                className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                  christmasSettings.stickersEnabled
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-white/10 text-slate-400"
+                }`}
+              >
+                {christmasSettings.stickersEnabled ? "Enabled" : "Disabled"}
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                Sticker Intensity & Placement
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {(["minimal", "normal"] as const).map((density) => (
+                  <button
+                    key={density}
+                    type="button"
+                    onClick={() =>
+                      setChristmasSettings((prev) => ({
+                        ...prev,
+                        stickerIntensity: density,
+                      }))
+                    }
+                    className={`py-2 px-3 rounded-xl text-xs font-bold capitalize transition border ${
+                      christmasSettings.stickerIntensity === density
+                        ? "bg-[#70A3D8] text-[#071324] border-[#93C5FD] shadow-md"
+                        : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {density}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[10px] text-slate-400 mt-1 block">
+                {christmasSettings.stickerIntensity === "minimal"
+                  ? "4 subtle perimeter accents (ornament, star, tree, snowflake) + glints."
+                  : "Full luxury collection (ornament, 2 snowflakes, 2 stars, gift box, tree, sparkles)."}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer: Persistent Save Button */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 relative z-10">
+          <span className="text-[11px] text-slate-300 flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-[#C5A059]" />
+            <span>Settings apply to live website immediately when Christmas theme is active.</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={handleSaveChristmasSettings}
+            disabled={savingChristmas}
+            className="canva-btn-camel py-2 px-6 text-xs flex items-center gap-1.5 shadow-md font-bold"
+          >
+            {savingChristmas ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="h-3.5 w-3.5" />
+            )}
+            <span>Save Christmas Settings Persistently</span>
+          </button>
+        </div>
       </div>
 
       {/* 3. Theme Presets Grid */}
@@ -617,16 +953,29 @@ export function AdminThemesTab({
                     "--eden-btn-hover": previewTheme.colors.buttonHoverBg,
                     "--eden-btn-text": previewTheme.colors.buttonText,
                     "--eden-border": previewTheme.colors.borderColor,
-                    backgroundColor: previewTheme.colors.background,
+                    background:
+                      previewTheme.id === "christmas"
+                        ? "radial-gradient(circle at 18% 12%, rgba(112, 163, 216, 0.18) 0%, transparent 45%), radial-gradient(circle at 82% 65%, rgba(30, 62, 98, 0.10) 0%, transparent 50%), radial-gradient(circle at 50% 92%, rgba(197, 160, 89, 0.08) 0%, transparent 40%), #F2F7FC"
+                        : previewTheme.colors.background,
                     color: previewTheme.colors.text,
                   } as React.CSSProperties
                 }
-                className={`transition-all duration-300 shadow-2xl overflow-hidden rounded-[28px] border border-black/10 ${
+                className={`transition-all duration-300 shadow-2xl overflow-hidden rounded-[28px] border border-black/10 relative ${
                   previewViewport === "mobile"
                     ? "w-[375px] min-h-[640px] my-4 rounded-[40px] ring-8 ring-black/80"
                     : "w-full max-w-4xl"
                 }`}
               >
+                {/* Christmas Winter Wonderland Live Animation inside Preview Viewport */}
+                {(previewTheme.id === "christmas" || previewTheme.decorations?.type === "christmas-pine") && (
+                  <ChristmasWinterWonderland
+                    snowfallEnabled={previewTheme.decorations?.snowfallEnabled ?? true}
+                    snowfallIntensity={previewTheme.decorations?.snowfallIntensity ?? "medium"}
+                    stickersEnabled={previewTheme.decorations?.stickersEnabled ?? true}
+                    stickerIntensity={previewTheme.decorations?.stickerIntensity ?? "normal"}
+                    isInteractivePreview
+                  />
+                )}
                 {/* Simulated Festive Announcement */}
                 {previewTheme.decorations.enabled && previewTheme.decorations.festiveGreeting && (
                   <div
@@ -758,7 +1107,7 @@ export function AdminThemesTab({
                         style={{ color: previewTheme.colors.mutedText }}
                         className="text-xs leading-relaxed"
                       >
-                        Reserved exclusively for your group with 2 main beds + up to 2 optional add-on beds, attached bath, AC & Wi-Fi.
+                        Reserved exclusively for your group with 1 Main Bed + Optional Extra Sleeping Arrangements, attached bath, AC & Wi-Fi.
                       </p>
                       <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-black/5 dark:border-white/5">
                         <span
@@ -1197,6 +1546,132 @@ export function AdminThemesTab({
                       className="w-full rounded-xl border border-eden-line bg-eden-input px-3.5 py-2 text-xs text-eden-ink shadow-inner focus:outline-none focus:ring-1 focus:ring-[#B28051]"
                     />
                   </div>
+
+                  {/* Christmas Winter Wonderland Controls inside Editor */}
+                  {(editingTheme.decorations?.type === "christmas-pine" || editingTheme.id === "christmas") && (
+                    <div className="col-span-full rounded-2xl bg-eden-inset p-4 border border-eden-line/60 space-y-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base">❄️</span>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-eden-ink">
+                          Christmas Blue Winter Wonderland Settings
+                        </h4>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {/* Snowfall Controls */}
+                        <div className="space-y-2 rounded-xl bg-eden-surface p-3 border border-eden-line/40">
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-semibold text-eden-ink flex items-center gap-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={editingTheme.decorations.snowfallEnabled ?? true}
+                                onChange={(e) =>
+                                  setEditingTheme({
+                                    ...editingTheme,
+                                    decorations: {
+                                      ...editingTheme.decorations,
+                                      snowfallEnabled: e.target.checked,
+                                    },
+                                  })
+                                }
+                                className="h-4 w-4 rounded text-canva-camel cursor-pointer"
+                              />
+                              <span>Continuous Falling Snow</span>
+                            </label>
+                            <span className="text-[10px] text-eden-muted">
+                              {editingTheme.decorations.snowfallEnabled ?? true ? "Enabled" : "Disabled"}
+                            </span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-eden-soft mb-1">
+                              Snowfall Intensity
+                            </label>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {(["light", "medium", "heavy"] as const).map((lvl) => (
+                                <button
+                                  key={lvl}
+                                  type="button"
+                                  onClick={() =>
+                                    setEditingTheme({
+                                      ...editingTheme,
+                                      decorations: {
+                                        ...editingTheme.decorations,
+                                        snowfallIntensity: lvl,
+                                      },
+                                    })
+                                  }
+                                  className={`rounded-lg py-1 px-2 text-[11px] font-bold capitalize transition ${
+                                    (editingTheme.decorations.snowfallIntensity ?? "medium") === lvl
+                                      ? "bg-[#1E3E62] text-white shadow-sm"
+                                      : "bg-eden-inset text-eden-muted hover:text-eden-ink"
+                                  }`}
+                                >
+                                  {lvl}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Floating Stickers Controls */}
+                        <div className="space-y-2 rounded-xl bg-eden-surface p-3 border border-eden-line/40">
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-semibold text-eden-ink flex items-center gap-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={editingTheme.decorations.stickersEnabled ?? true}
+                                onChange={(e) =>
+                                  setEditingTheme({
+                                    ...editingTheme,
+                                    decorations: {
+                                      ...editingTheme.decorations,
+                                      stickersEnabled: e.target.checked,
+                                    },
+                                  })
+                                }
+                                className="h-4 w-4 rounded text-canva-camel cursor-pointer"
+                              />
+                              <span>Floating Christmas Stickers</span>
+                            </label>
+                            <span className="text-[10px] text-eden-muted">
+                              {editingTheme.decorations.stickersEnabled ?? true ? "Enabled" : "Disabled"}
+                            </span>
+                          </div>
+
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-eden-soft mb-1">
+                              Sticker Density
+                            </label>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {(["minimal", "normal"] as const).map((density) => (
+                                <button
+                                  key={density}
+                                  type="button"
+                                  onClick={() =>
+                                    setEditingTheme({
+                                      ...editingTheme,
+                                      decorations: {
+                                        ...editingTheme.decorations,
+                                        stickerIntensity: density,
+                                      },
+                                    })
+                                  }
+                                  className={`rounded-lg py-1 px-2 text-[11px] font-bold capitalize transition ${
+                                    (editingTheme.decorations.stickerIntensity ?? "normal") === density
+                                      ? "bg-[#1E3E62] text-white shadow-sm"
+                                      : "bg-eden-inset text-eden-muted hover:text-eden-ink"
+                                  }`}
+                                >
+                                  {density}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

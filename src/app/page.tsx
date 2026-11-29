@@ -195,7 +195,7 @@ export default async function HomePage() {
                     <div>
                       <BedDouble className="mx-auto h-4 w-4 text-canva-camel" />
                       <div className="mt-1 font-bold text-white">
-                        {primaryRoom?.bedInfo || "2 + 2 Beds"}
+                        {primaryRoom?.bedInfo || "1 Main Bed + Optional Extra Sleeping Arrangements"}
                       </div>
                       <div className="text-[10px] text-[#F5F2EB]/70">1 Room</div>
                     </div>
@@ -261,8 +261,7 @@ export default async function HomePage() {
                 </h2>
               </div>
               <p className="max-w-md text-xs sm:text-sm text-eden-muted">
-                One exclusive room with 2 main beds + up to 2 optional add-on
-                beds, accommodating up to 4 guests by the Arabian Sea.
+                The room includes one main bed. Optional extra sleeping arrangements are available on request, accommodating up to 4 guests in total.
               </p>
             </div>
           </ScrollReveal>
@@ -459,7 +458,7 @@ export default async function HomePage() {
                     </span>
                     {primaryRoom?.name || "One private beachfront room"} •{" "}
                     {primaryRoom?.bedInfo ||
-                      "2 main beds + up to 2 add-on beds"}{" "}
+                      "1 Main Bed + Optional Extra Sleeping Arrangements"}{" "}
                     • Max {primaryRoom?.capacityGuests || 4} guests
                   </div>
                   <div>

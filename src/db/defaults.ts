@@ -133,9 +133,9 @@ export const DEFAULT_FACILITIES: FacilityItem[] = [
   },
   {
     id: "sleeping-beds",
-    title: "2 Main Beds + 2 Optional Add-on Beds",
+    title: "1 Main Bed + Optional Extra Sleeping Arrangements",
     description:
-      "Configured comfortably with two main beds, plus up to two optional add-on beds arranged on request.",
+      "The room includes one main bed. Optional extra sleeping arrangements are available on request, accommodating up to 4 guests in total.",
     icon: "bed",
     isVisible: true,
   },
@@ -199,7 +199,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
       "Pure beachfront rest with full access to our one private room, air conditioning, Wi-Fi, and private bathroom. Ideal if you plan to explore local coastal eateries at your own pace.",
     inclusions: [
       "Exclusive use of the single private beachfront room",
-      "2 main beds (up to 2 optional add-on beds on request, max 4 guests)",
+      "1 Main Bed + Optional Extra Sleeping Arrangements (max 4 guests)",
       "Air conditioning, Wi-Fi, and private bathroom",
       "Direct beachfront setting in Murdeshwar",
     ],
@@ -258,9 +258,9 @@ export const DEFAULT_GALLERY_IMAGES: PublicGalleryImage[] = [
   },
   {
     id: 2,
-    title: "Twin Main Beds & Sea Breeze Light",
+    title: "Main Bed & Sea Breeze Light",
     caption:
-      "Illustrative stock view showing a calm private bedroom layout with two main beds.",
+      "Illustrative stock view showing a calm private bedroom layout with coastal sunlight.",
     category: "Beds",
     imageUrl:
       "https://images.unsplash.com/photo-1779870458288-95fd59cd2c5b?auto=format&fit=crop&w=1400&q=80",
@@ -713,9 +713,9 @@ export const DEFAULT_ROOMS: PublicRoomItem[] = [
     shortDescription:
       "A quiet, secluded coastal room reserved exclusively for your party with doorstep access to Tudalli Beach.",
     fullDescription:
-      "Experience dedicated coastal hospitality with one exclusive private beachfront room. Configured with two comfortable main beds and options for up to two add-on beds, complete with air conditioning, high-speed Wi-Fi, and a private attached bathroom.",
+      "Experience dedicated coastal hospitality with one exclusive private beachfront room. The room includes one main bed. Optional extra sleeping arrangements are available on request, accommodating up to 4 guests in total. Complete with air conditioning, high-speed Wi-Fi, and a private attached bathroom.",
     capacityGuests: 4,
-    bedInfo: "2 Main Beds + 2 Optional Add-on Beds",
+    bedInfo: "1 Main Bed + Optional Extra Sleeping Arrangements",
     pricingNote: "Prices provided upon enquiry",
     imageUrl: "https://images.unsplash.com/photo-1779870458288-95fd59cd2c5b?auto=format&fit=crop&w=1400&q=80",
     galleryImages: [
@@ -725,7 +725,7 @@ export const DEFAULT_ROOMS: PublicRoomItem[] = [
     ],
     facilities: [
       "One Private Room Only",
-      "2 Main Beds + 2 Add-ons",
+      "1 Main Bed + Optional Extra Sleeping Arrangements",
       "Maximum 4 Guests",
       "Air Conditioning",
       "Complimentary Wi-Fi",
@@ -841,24 +841,24 @@ export const DEFAULT_THEMES: ThemeItem[] = [
   },
   {
     id: "christmas",
-    name: "Christmas – Coastal Pine & Berry",
+    name: "Christmas – Blue Winter Wonderland",
     description:
-      "Deep pine forest green, rich linen cream, muted holiday berry red, and warm star gold accents.",
+      "A magical coastal winter evening with deep ocean navy, crystalline icy blue, shimmering silver, and warm star gold accents.",
     category: "festival",
     colors: {
-      primary: "#0A2315",
-      secondary: "#1E3F2B",
-      accent: "#C98B32",
-      accentHover: "#B0741E",
-      background: "#FBF9F5",
+      primary: "#0B192C",
+      secondary: "#1E3E62",
+      accent: "#C5A059",
+      accentHover: "#DFBA73",
+      background: "#F2F7FC",
       surface: "#FFFFFF",
-      surfaceElevated: "#F1EBE1",
-      text: "#132219",
-      mutedText: "#4E6556",
-      buttonBg: "#A8383B",
+      surfaceElevated: "#E5EEF8",
+      text: "#0B192C",
+      mutedText: "#546E7A",
+      buttonBg: "#1E3E62",
       buttonText: "#FFFFFF",
-      buttonHoverBg: "#8F2A2D",
-      borderColor: "rgba(168, 56, 59, 0.2)",
+      buttonHoverBg: "#142C47",
+      borderColor: "rgba(112, 163, 216, 0.28)",
     },
     typography: { headingFont: "cormorant", headingLetterSpacing: "normal" },
     buttonStyle: { buttonRadius: "8px", buttonStyle: "solid" },
@@ -867,7 +867,11 @@ export const DEFAULT_THEMES: ThemeItem[] = [
       type: "christmas-pine",
       subtleBanner: true,
       festiveGreeting:
-        "Merry Christmas & Season's Greetings from The Eden Beach Homestay",
+        "Merry Christmas & Winter Greetings from The Eden Beach Homestay • Murudeshwar",
+      snowfallEnabled: true,
+      snowfallIntensity: "medium",
+      stickersEnabled: true,
+      stickerIntensity: "normal",
     },
     isCustom: false,
   },

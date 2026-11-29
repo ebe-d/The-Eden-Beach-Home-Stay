@@ -439,7 +439,7 @@ export function BookingEnquiryForm({
             htmlFor="enquiry-addon-beds"
             className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-eden-soft"
           >
-            Optional Add-on Beds
+            Optional Extra Sleeping Arrangements
           </label>
           <select
             id="enquiry-addon-beds"
@@ -447,9 +447,9 @@ export function BookingEnquiryForm({
             onChange={(e) => setAddonBeds(Number(e.target.value))}
             className="w-full rounded-2xl border border-eden-line bg-eden-input px-4 py-2.5 text-sm text-eden-ink outline-none transition focus:border-[#C5A059] focus:ring-2 focus:ring-[#C5A059]/35"
           >
-            <option value={0}>0 Add-on Beds (2 main beds only)</option>
-            <option value={1}>1 Optional Add-on Bed</option>
-            <option value={2}>2 Optional Add-on Beds</option>
+            <option value={0}>0 Extra Arrangements (1 main bed only)</option>
+            <option value={1}>1 Extra Sleeping Arrangement (on request)</option>
+            <option value={2}>2 Extra Sleeping Arrangements (on request)</option>
           </select>
         </div>
 

@@ -56,7 +56,7 @@ function run() {
   });
   assert.match(msg, /Request|current price and availability|quote|enquire/i);
 
-  // 3. Enquiry validation rules (dates + max 4 guests + max 2 add-on beds)
+  // 3. Enquiry validation rules (dates + max 4 guests + max 2 extra sleeping arrangements)
   const today = getTodayIsoDate();
   const futureYear = Number(today.slice(0, 4)) + 1;
 

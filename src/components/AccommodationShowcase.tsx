@@ -31,9 +31,9 @@ export function AccommodationShowcase({
   const roomDesc =
     primaryRoom?.fullDescription ||
     primaryRoom?.shortDescription ||
-    "Our property is reserved entirely for your party inside one private room by the sea. Enjoy 2 main beds with up to 2 optional add-on beds, climate-controlled AC, complimentary Wi-Fi, and a clean attached private bathroom.";
+    "Our property is reserved entirely for your party inside one private room by the sea. The room includes one main bed. Optional extra sleeping arrangements are available on request, accommodating up to 4 guests in total. Enjoy climate-controlled AC, complimentary Wi-Fi, and a clean attached private bathroom.";
 
-  const bedInfo = primaryRoom?.bedInfo || "2 Main Beds + 2 Add-ons";
+  const bedInfo = primaryRoom?.bedInfo || "1 Main Bed + Optional Extra Sleeping Arrangements";
   const maxGuests = primaryRoom?.capacityGuests || 4;
   const pricingNote = primaryRoom?.pricingNote || "Price on Enquiry Only";
 
@@ -142,7 +142,7 @@ export function AccommodationShowcase({
             <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/40">
               <CoastalImage
                 src={bedroomPhoto}
-                alt="Room Only package layout with 2 main beds"
+                alt="Room Only package layout with 1 main bed"
                 fill
                 sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover transition-transform duration-700 hover:scale-108"
@@ -156,7 +156,7 @@ export function AccommodationShowcase({
             <div className="bg-[#0E1829] border-t border-[#C5A059]/20 p-5 sm:p-8 flex flex-1 flex-col justify-between text-white">
               <div>
                 <p className="text-xs uppercase tracking-widest text-[#F5F2EB]/80 font-medium">
-                  Up to 4 guests | 2 Main beds + 2 Optional add-on beds
+                  Up to 4 guests | 1 Main Bed + Optional Extra Sleeping Arrangements
                 </p>
                 <h4 className="font-serif text-2xl sm:text-3xl font-medium text-white mt-1.5">
                   Room Only Package

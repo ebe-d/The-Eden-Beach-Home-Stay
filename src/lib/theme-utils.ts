@@ -93,6 +93,17 @@ export function generateThemeCssVariables(theme: ThemeItem): string {
         ? `
     .dark[data-theme="${theme.id}"],
     .dark [data-theme="${theme.id}"] {
+      ${
+        theme.id === "christmas"
+          ? `
+      --eden-bg: #071324;
+      --eden-surface: #0B192C;
+      --eden-inset: #11223B;
+      --eden-border: rgba(112, 163, 216, 0.28);
+      --eden-line: rgba(112, 163, 216, 0.18);
+      `
+          : ""
+      }
       --canva-camel: ${c.accent};
       --canva-camel-hover: ${c.accentHover || c.accent};
       --eden-accent: ${c.accent};
@@ -100,6 +111,29 @@ export function generateThemeCssVariables(theme: ThemeItem): string {
       --eden-btn: ${c.buttonBg || c.accent};
       --eden-btn-hover: ${c.buttonHoverBg || c.accentHover};
       --eden-btn-radius: ${btn?.buttonRadius || "4px"};
+    }
+
+    ${
+      theme.id === "christmas"
+        ? `
+    :root:not(.dark) body, [data-theme="christmas"]:not(.dark) body {
+      background: radial-gradient(circle at 18% 12%, rgba(112, 163, 216, 0.18) 0%, transparent 45%),
+                  radial-gradient(circle at 82% 65%, rgba(30, 62, 98, 0.10) 0%, transparent 50%),
+                  radial-gradient(circle at 50% 92%, rgba(197, 160, 89, 0.08) 0%, transparent 40%),
+                  #F2F7FC !important;
+      background-attachment: fixed !important;
+    }
+
+    .dark[data-theme="christmas"] body,
+    .dark [data-theme="christmas"] body {
+      background: radial-gradient(circle at 20% 12%, rgba(112, 163, 216, 0.18) 0%, transparent 45%),
+                  radial-gradient(circle at 85% 65%, rgba(30, 62, 98, 0.32) 0%, transparent 55%),
+                  radial-gradient(circle at 50% 95%, rgba(197, 160, 89, 0.08) 0%, transparent 45%),
+                  #071324 !important;
+      background-attachment: fixed !important;
+    }
+    `
+        : ""
     }
 
     .canva-btn-camel {

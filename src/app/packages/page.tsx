@@ -140,7 +140,7 @@ export default async function PackagesPage() {
                 <span>Important Pricing Note</span>
               </div>
               <p className="mt-2 text-eden-muted">
-                Optional beverages and add-on beds are not priced publicly on this site.
+                Optional beverages and extra sleeping arrangements are not priced publicly on this site.
                 Individual beverage rates will be provided later when your stay enquiry is
                 discussed.
               </p>

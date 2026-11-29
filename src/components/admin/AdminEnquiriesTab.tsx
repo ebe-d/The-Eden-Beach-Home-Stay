@@ -290,7 +290,9 @@ export function AdminEnquiriesTab({
                     <div className="text-eden-muted">Guests & Beds</div>
                     <div className="mt-0.5 font-bold text-eden-ink">
                       {item.guests} guest{item.guests > 1 ? "s" : ""} •{" "}
-                      {item.addonBeds} add-on bed{item.addonBeds === 1 ? "" : "s"}
+                      {item.addonBeds > 0
+                        ? `${item.addonBeds} extra arrangement${item.addonBeds === 1 ? "" : "s"}`
+                        : "Main bed only"}
                     </div>
                   </div>
                   <div>

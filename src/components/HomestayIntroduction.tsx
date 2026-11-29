@@ -83,7 +83,7 @@ export function HomestayIntroduction({
               </div>
               <div className="flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10">
                 <BedDouble className="h-4 w-4 text-[#C5A059] shrink-0" />
-                <span>2 Main Beds + up to 2 Add-ons (Max 4 guests)</span>
+                <span>1 Main Bed + Optional Extra Sleeping Arrangements (Max 4 guests)</span>
               </div>
               <div className="flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10">
                 <MapPin className="h-4 w-4 text-[#C5A059] shrink-0" />

@@ -18,7 +18,7 @@ import { buildLodgingJsonLd, buildPageMetadata } from "@/lib/seo";
 export const metadata = buildPageMetadata({
   title: "The Stay — One Private Beachfront Room in Bailur, Murudeshwar",
   description:
-    "Stay at The Eden Beach Home Stay in Bailur, Murudeshwar (581350). One exclusive private beachfront room with 2 main beds, up to 2 optional add-on beds, maximum 4 guests, AC, Wi-Fi, and private bathroom. Doorstep access to Tudalli Beach.",
+    "Stay at The Eden Beach Home Stay in Bailur, Murudeshwar (581350). One exclusive private beachfront room with 1 main bed, optional extra sleeping arrangements on request, maximum 4 guests, AC, Wi-Fi, and private bathroom. Doorstep access to Tudalli Beach.",
   path: "/stay",
 });
 
@@ -68,11 +68,10 @@ export default async function StayPage() {
                   <BedDouble className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A059]" />
                   <div>
                     <div className="text-sm font-bold text-eden-ink">
-                      {primaryRoom?.bedInfo || "2 Main Beds + 2 Optional Add-on Beds"}
+                      {primaryRoom?.bedInfo || "1 Main Bed + Optional Extra Sleeping Arrangements"}
                     </div>
                     <p className="mt-1 text-xs text-eden-muted">
-                      Two comfortable main beds with up to two additional add-on beds
-                      prepared on request.
+                      The room includes one main bed. Optional extra sleeping arrangements are available on request, accommodating up to 4 guests in total.
                     </p>
                   </div>
                 </div>
@@ -188,7 +187,7 @@ export default async function StayPage() {
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C5A059]" />
                   <span>
-                    All prices (room, packages, add-on beds, and optional beverages) are
+                    All prices (room, packages, extra sleeping arrangements, and optional beverages) are
                     shared exclusively on enquiry.
                   </span>
                 </li>

@@ -45,7 +45,7 @@ export function buildWhatsappMessage(ctx: WhatsappContext = {}): string {
       : "[Number of Guests (1-4)]";
   const bedsLine =
     typeof ctx.addonBeds === "number" && ctx.addonBeds > 0
-      ? ` (with ${ctx.addonBeds} optional add-on bed${ctx.addonBeds > 1 ? "s" : ""})`
+      ? ` (with ${ctx.addonBeds} optional extra sleeping arrangement${ctx.addonBeds > 1 ? "s" : ""})`
       : "";
   const pkg = ctx.packageType?.trim() || "Room Only / Breakfast + One Meal";
   const notes = ctx.specialRequests?.trim()

@@ -24,7 +24,7 @@ const STANDARD_FACILITIES = [
   "Complimentary Wi-Fi",
   "Private En-suite Bathroom",
   "Doorstep Beach Access",
-  "2 Main Beds + 2 Add-ons",
+  "1 Main Bed + Optional Extra Sleeping Arrangements",
   "Sea Breeze Balcony / Patio",
   "24/7 Power Backup",
   "Free On-site Parking",
@@ -56,7 +56,7 @@ export function AdminRoomsTab({
       shortDescription: "",
       fullDescription: "",
       capacityGuests: 4,
-      bedInfo: "2 Main Beds + 2 Optional Add-on Beds",
+      bedInfo: "1 Main Bed + Optional Extra Sleeping Arrangements",
       pricingNote: "Prices provided upon enquiry",
       imageUrl: "https://images.unsplash.com/photo-1779870458288-95fd59cd2c5b?auto=format&fit=crop&w=1400&q=80",
       galleryImages: [],
@@ -278,7 +278,7 @@ export function AdminRoomsTab({
                     setEditingRoom({ ...editingRoom, bedInfo: e.target.value })
                   }
                   className="w-full rounded-2xl border border-eden-line bg-eden-input px-4 py-2.5 text-sm text-eden-ink outline-none focus:border-[#C5A059]"
-                  placeholder="2 Main Beds + 2 Optional Add-on Beds"
+                  placeholder="1 Main Bed + Optional Extra Sleeping Arrangements"
                 />
               </div>
 

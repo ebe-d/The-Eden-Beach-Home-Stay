@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import type { ThemeDecorations } from "@/db/schema";
+import { ChristmasWinterWonderland } from "./ChristmasWinterWonderland";
 
 export function FestivalDecorations({
   decorations,
@@ -29,7 +30,7 @@ export function FestivalDecorations({
             <div className="flex-1 text-center font-serif tracking-wide text-canva-camel">
               <span className="mr-2 inline-block font-sans text-xs">
                 {type === "diwali-diyas" && "🪔"}
-                {type === "christmas-pine" && "🎄"}
+                {type === "christmas-pine" && "❄️"}
                 {type === "newyear-sparkles" && "✨"}
                 {type === "holi-colours" && "🎨"}
                 {type === "summer-waves" && "🌊"}
@@ -80,15 +81,14 @@ export function FestivalDecorations({
           </>
         )}
 
-        {/* Christmas Pine & Star Accents */}
+        {/* Christmas Blue Winter Wonderland: Falling Snow & Floating Winter Accents */}
         {type === "christmas-pine" && (
-          <>
-            <div className="absolute -top-20 -left-20 h-80 w-80 rounded-full bg-[#A8383B]/8 blur-3xl" />
-            <div className="absolute -bottom-20 -right-20 h-80 w-80 rounded-full bg-[#1E3F2B]/12 blur-3xl" />
-            <div className="absolute top-24 left-6 opacity-25 sm:left-12 sm:opacity-35 text-canva-camel">
-              <Sparkles className="h-6 w-6" />
-            </div>
-          </>
+          <ChristmasWinterWonderland
+            snowfallEnabled={decorations.snowfallEnabled ?? true}
+            snowfallIntensity={decorations.snowfallIntensity ?? "medium"}
+            stickersEnabled={decorations.stickersEnabled ?? true}
+            stickerIntensity={decorations.stickerIntensity ?? "normal"}
+          />
         )}
 
         {/* New Year Midnight Sparkle Accents */}

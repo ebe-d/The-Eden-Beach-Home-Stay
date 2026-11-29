@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import Script from "next/script";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
@@ -39,6 +40,42 @@ export function GuestReviewsSection({
   const [honeypot, setHoneypot] = useState("");
 
   const ratingId = useId();
+
+  // Senja Widget State
+  const [senjaReviewsCount, setSenjaReviewsCount] = useState<number>(0);
+
+  useEffect(() => {
+    function onSenjaLoaded(e: Event) {
+      const customEvent = e as CustomEvent<{
+        id?: string;
+        reviews?: unknown[];
+      }>;
+      if (customEvent.detail?.id === "982fa06a-033f-4abb-8a93-8a3cf1313874") {
+        if (Array.isArray(customEvent.detail.reviews)) {
+          setSenjaReviewsCount(customEvent.detail.reviews.length);
+        }
+      }
+    }
+
+    window.addEventListener("senjaWidgetLoaded", onSenjaLoaded);
+
+    // Check if Senja already stored widget details on window
+    const win = window as unknown as {
+      senjaWidgets?: Array<{ id: string; reviews?: unknown[] }>;
+    };
+    if (win.senjaWidgets && Array.isArray(win.senjaWidgets)) {
+      const matched = win.senjaWidgets.find(
+        (w) => w.id === "982fa06a-033f-4abb-8a93-8a3cf1313874"
+      );
+      if (matched && Array.isArray(matched.reviews)) {
+        setSenjaReviewsCount(matched.reviews.length);
+      }
+    }
+
+    return () => {
+      window.removeEventListener("senjaWidgetLoaded", onSenjaLoaded);
+    };
+  }, []);
 
   // Aggregate Metrics
   const approvedReviews = useMemo(
@@ -126,10 +163,10 @@ export function GuestReviewsSection({
             Verified Guest Experiences
           </span>
           <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium tracking-tight text-eden-ink">
-            Stories & Memories by the Sea
+            Guest Stories
           </h2>
           <p className="mt-2 text-xs sm:text-sm text-eden-muted max-w-xl leading-relaxed">
-            Genuine notes and reflections from guests who made The Eden their private coastal sanctuary in Bailur, Murudeshwar.
+            Real experiences shared by guests who stayed at The Eden.
           </p>
         </div>
 
@@ -189,37 +226,30 @@ export function GuestReviewsSection({
         </div>
       </div>
 
-      {/* Reviews Cards Grid */}
-      {approvedReviews.length === 0 ? (
-        <div className="glass-card rounded-[32px] p-8 sm:p-12 text-center border border-canva-camel/30 bg-gradient-to-b from-canva-camel/5 via-transparent to-canva-camel/5 shadow-lg relative overflow-hidden">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-canva-forest text-canva-camel border border-canva-camel/40 shadow-md">
-            <Quote className="h-6 w-6 text-[#C5A059]" />
-          </div>
-          <h3 className="mt-5 font-serif text-2xl sm:text-3xl font-medium tracking-tight text-eden-ink">
-            A Peaceful Beachfront Sanctuary Awaits Your Story
-          </h3>
-          <p className="mt-2.5 max-w-xl mx-auto text-xs sm:text-sm text-eden-muted leading-relaxed">
-            We welcome our guests to share their personal reflections and memories of waking up by Tudalli Beach.
-            Your notes help fellow travelers discover tranquil, slow coastal living in Murudeshwar.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setFeedback(null);
-                setModalOpen(true);
-              }}
-              className="canva-btn-camel py-2.5 px-6 text-xs cursor-pointer shadow-md inline-flex items-center gap-2"
-            >
-              <MessageSquarePlus className="h-4 w-4" />
-              <span>Share Your Experience</span>
-            </button>
-          </div>
-          <p className="mt-4 text-[11px] text-eden-muted/80">
-            • Submissions are personally approved by the host before appearing on the public site •
-          </p>
-        </div>
-      ) : (
+      {/* Official Senja Platform Script */}
+      <Script
+        id="senja-platform-script"
+        src="https://widget.senja.io/widget/982fa06a-033f-4abb-8a93-8a3cf1313874/platform.js"
+        strategy="afterInteractive"
+      />
+
+      {/* Official Senja Testimonials Embed */}
+      <div
+        className={`w-full transition-opacity duration-300 ${
+          senjaReviewsCount > 0 ? "block mb-8" : ""
+        }`}
+      >
+        <div
+          className="senja-embed"
+          data-id="982fa06a-033f-4abb-8a93-8a3cf1313874"
+          data-mode="shadow"
+          data-lazyload="false"
+          style={{ display: "block", width: "100%" }}
+        />
+      </div>
+
+      {/* Verified Local Reviews (if host approved any locally) */}
+      {approvedReviews.length > 0 && (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
           {approvedReviews.map((item) => (
             <article
@@ -311,6 +341,38 @@ export function GuestReviewsSection({
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {/* Empty State: Shown when both Senja and local reviews have 0 items */}
+      {approvedReviews.length === 0 && senjaReviewsCount === 0 && (
+        <div className="glass-card rounded-[32px] p-8 sm:p-12 text-center border border-canva-camel/30 bg-gradient-to-b from-canva-camel/5 via-transparent to-canva-camel/5 shadow-lg relative overflow-hidden">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-canva-forest text-canva-camel border border-canva-camel/40 shadow-md">
+            <Quote className="h-6 w-6 text-[#C5A059]" />
+          </div>
+          <h3 className="mt-5 font-serif text-2xl sm:text-3xl font-medium tracking-tight text-eden-ink">
+            A Peaceful Beachfront Sanctuary Awaits Your Story
+          </h3>
+          <p className="mt-2.5 max-w-xl mx-auto text-xs sm:text-sm text-eden-muted leading-relaxed">
+            We welcome our guests to share their personal reflections and memories of waking up by Tudalli Beach.
+            Your notes help fellow travelers discover tranquil, slow coastal living in Murudeshwar.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setFeedback(null);
+                setModalOpen(true);
+              }}
+              className="canva-btn-camel py-2.5 px-6 text-xs cursor-pointer shadow-md inline-flex items-center gap-2"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              <span>Share Your Experience</span>
+            </button>
+          </div>
+          <p className="mt-4 text-[11px] text-eden-muted/80">
+            • Submissions are personally approved by the host before appearing on the public site •
+          </p>
         </div>
       )}
 

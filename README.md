@@ -4,8 +4,8 @@ SEO-friendly Next.js (App Router) + PostgreSQL (Drizzle ORM) website and Owner A
 
 ## Key Rules Enforced
 
-- **No Public Pricing**: Room tariffs, package prices, add-on bed charges, and optional beverage prices are never shown publicly. All quotes are handled on enquiry only.
-- **Single Private Room**: One private beachfront room with 2 main beds + up to 2 optional add-on beds, accommodating a maximum of 4 guests.
+- **No Public Pricing**: Room tariffs, package prices, extra sleeping arrangement charges, and optional beverage prices are never shown publicly. All quotes are handled on enquiry only.
+- **Single Private Room**: One private beachfront room with 1 Main Bed + Optional Extra Sleeping Arrangements, accommodating a maximum of 4 guests.
 - **Central `WHATSAPP_NUMBER`**: Stored in PostgreSQL (`site_settings.whatsapp_number`, editable in Admin) with fallback to `WHATSAPP_NUMBER` env var, initially blank. When blank, clicking any WhatsApp enquiry CTA shows `"WhatsApp booking contact will be available soon"` alongside the booking enquiry form.
 - **Honest Gallery Previews**: Temporary stock images are explicitly labeled `"Stock Preview"` and never misrepresented as real property photos until replaced in Admin.
 - **Coast Guide (Bhatkal to Gokarna)**: Practical descriptions, visitor notes, and Google Maps links without invented distances, opening hours, or travel durations.
