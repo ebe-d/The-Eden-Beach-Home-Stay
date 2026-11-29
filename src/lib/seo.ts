@@ -48,7 +48,7 @@ export function buildLodgingJsonLd(settings: PublicSiteSettings) {
     "@type": "LodgingBusiness",
     name: settings.businessName,
     description:
-      "Peaceful single-room beachfront homestay in Murdeshwar, Karnataka, India – 581350. Accommodates up to 4 guests with 2 main beds, 2 optional add-on beds, air conditioning, Wi-Fi, and private bathroom.",
+      "Peaceful single-room beachfront homestay in Murdeshwar, Karnataka, India – 581350. Accommodates up to 4 guests with 1 main bed, optional extra sleeping arrangements on request, air conditioning, Wi-Fi, and private bathroom.",
     url: baseUrl,
     address: {
       "@type": "PostalAddress",

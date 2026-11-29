@@ -51,7 +51,7 @@ export async function ensureCmsTablesExist(db: ReturnType<typeof getDb>) {
         short_description TEXT NOT NULL,
         full_description TEXT NOT NULL DEFAULT '',
         capacity_guests INTEGER NOT NULL DEFAULT 4,
-        bed_info TEXT NOT NULL DEFAULT '2 Main Beds + 2 Optional Add-on Beds',
+        bed_info TEXT NOT NULL DEFAULT '1 Main Bed + Optional Extra Sleeping Arrangements',
         pricing_note TEXT NOT NULL DEFAULT 'Prices provided upon enquiry',
         image_url TEXT NOT NULL,
         gallery_images_json JSONB NOT NULL DEFAULT '[]'::jsonb,

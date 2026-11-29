@@ -38,7 +38,7 @@ export default async function ContactPage() {
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-eden-muted sm:text-base">
             Reach out directly for stay availability, custom quotes for Room Only or
-            Breakfast + One Meal packages, optional add-on beds, or local travel notes.
+            Breakfast + One Meal packages, optional extra sleeping arrangements, or local travel notes.
           </p>
         </section>
       </ScrollReveal>

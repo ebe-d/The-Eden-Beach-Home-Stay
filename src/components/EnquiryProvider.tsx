@@ -128,7 +128,7 @@ export function EnquiryProvider({
                   Get a Custom Quote for The Eden
                 </h2>
                 <p className="mt-1.5 text-sm text-eden-muted">
-                  One private beachfront room • 2 main beds + up to 2 optional add-on beds • Maximum 4 guests.
+                  One private beachfront room • 1 Main Bed + Optional Extra Sleeping Arrangements • Maximum 4 guests.
                 </p>
               </div>
 

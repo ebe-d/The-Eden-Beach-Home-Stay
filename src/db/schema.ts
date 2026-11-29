@@ -239,7 +239,7 @@ export const rooms = pgTable("rooms", {
   shortDescription: text("short_description").notNull(),
   fullDescription: text("full_description").notNull().default(""),
   capacityGuests: integer("capacity_guests").notNull().default(4),
-  bedInfo: text("bed_info").notNull().default("2 Main Beds + 2 Optional Add-on Beds"),
+  bedInfo: text("bed_info").notNull().default("1 Main Bed + Optional Extra Sleeping Arrangements"),
   pricingNote: text("pricing_note").notNull().default("Prices provided upon enquiry"),
   imageUrl: text("image_url").notNull(),
   galleryImagesJson: jsonb("gallery_images_json").$type<string[]>().notNull().default([]),
@@ -314,6 +314,9 @@ export type ThemeButtonStyle = {
   buttonStyle: "solid" | "elevated" | "outlined";
 };
 
+export type SnowfallIntensity = "light" | "medium" | "heavy";
+export type StickerIntensity = "minimal" | "normal";
+
 export type ThemeDecorations = {
   enabled: boolean;
   type:
@@ -327,6 +330,11 @@ export type ThemeDecorations = {
     | "winter-warmth";
   subtleBanner: boolean;
   festiveGreeting?: string;
+  // Christmas Winter Wonderland settings
+  snowfallEnabled?: boolean;
+  snowfallIntensity?: SnowfallIntensity;
+  stickersEnabled?: boolean;
+  stickerIntensity?: StickerIntensity;
 };
 
 export type ThemeItem = {

@@ -71,8 +71,8 @@ export const enquiryCreateSchema = z
     addonBeds: z.coerce
       .number()
       .int()
-      .min(0, "Add-on beds cannot be negative.")
-      .max(2, "Up to 2 optional add-on beds can be requested.")
+      .min(0, "Extra sleeping arrangements cannot be negative.")
+      .max(2, "Up to 2 optional extra sleeping arrangements can be requested.")
       .default(0),
     specialRequests: z
       .string()
@@ -279,6 +279,10 @@ export const themeDecorationsSchema = z.object({
     .default("none"),
   subtleBanner: z.boolean().default(false),
   festiveGreeting: z.string().trim().max(160).optional(),
+  snowfallEnabled: z.boolean().optional().default(true),
+  snowfallIntensity: z.enum(["light", "medium", "heavy"]).optional().default("medium"),
+  stickersEnabled: z.boolean().optional().default(true),
+  stickerIntensity: z.enum(["minimal", "normal"]).optional().default("normal"),
 });
 
 export const themeItemSchema = z.object({
@@ -299,6 +303,10 @@ export const themeItemSchema = z.object({
     enabled: false,
     type: "none",
     subtleBanner: false,
+    snowfallEnabled: true,
+    snowfallIntensity: "medium",
+    stickersEnabled: true,
+    stickerIntensity: "normal",
   }),
   isCustom: z.boolean().default(true),
 });

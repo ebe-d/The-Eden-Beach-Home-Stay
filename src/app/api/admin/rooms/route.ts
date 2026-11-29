@@ -38,7 +38,7 @@ export async function POST(request: Request) {
         shortDescription: body.shortDescription || "Comfortable beachfront sanctuary.",
         fullDescription: body.fullDescription || "",
         capacityGuests: Number(body.capacityGuests) || 4,
-        bedInfo: body.bedInfo || "2 Main Beds + 2 Optional Add-on Beds",
+        bedInfo: body.bedInfo || "1 Main Bed + Optional Extra Sleeping Arrangements",
         pricingNote: body.pricingNote || "Prices provided upon enquiry",
         imageUrl: body.imageUrl || "https://images.unsplash.com/photo-1779870458288-95fd59cd2c5b?auto=format&fit=crop&w=1400&q=80",
         galleryImagesJson: Array.isArray(body.galleryImages) ? body.galleryImages : [],
