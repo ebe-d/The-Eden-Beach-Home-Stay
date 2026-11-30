@@ -171,7 +171,6 @@ export function SiteShell({
                     Capacity & Quote
                   </div>
                   <div className="whitespace-nowrap font-semibold text-eden-ink">
-                    Max 4 Guests • Price on Enquiry
                     Max 4 Guests • Instant Razorpay
                   </div>
                 </div>
@@ -185,7 +184,6 @@ export function SiteShell({
               {/* Desktop & Tablet Quick Actions */}
               <div className="hidden md:flex items-center gap-2">
                 <BookYourStayButton
-                  label="Book Your Stay"
                   label="Book Now"
                   className="py-2 px-4 text-[11px]"
                 />
@@ -261,8 +259,6 @@ export function SiteShell({
                   </Link>
                   <WhatsappButton
                     label="Ask for Price on WhatsApp"
-                    variant="primary"
-                    className="w-full canva-btn-camel text-xs py-3 shadow-none"
                     variant="secondary"
                     className="w-full text-xs py-2.5"
                     showArrow
@@ -463,7 +459,6 @@ export function SiteShell({
                 </li>
               </ul>
               <p className="mt-4 text-[11px] text-[#F5F2EB]/60">
-                All tariffs provided upon enquiry only. No instant commercial checkout.
                 Direct instant Razorpay booking & testimonial discount coupons, plus custom quotes on enquiry.
               </p>
             </div>

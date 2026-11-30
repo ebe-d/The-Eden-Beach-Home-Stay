@@ -79,7 +79,6 @@ export function CustomQuoteButton({
 }
 
 export function BookYourStayButton({
-  label = "Book Your Stay",
   label = "Book Now",
   context,
   className = "",
@@ -92,8 +91,6 @@ export function BookYourStayButton({
   variant?: "camel" | "outline-white" | "outline-camel";
   showArrow?: boolean;
 }) {
-  const { openQuoteModal } = useEnquiry();
-
   const variantStyles = {
     camel: "canva-btn-camel",
     "outline-white": "canva-btn-outline-white",
@@ -109,9 +106,6 @@ export function BookYourStayButton({
   const href = query ? `/book?${query}` : "/book";
 
   return (
-    <button
-      type="button"
-      onClick={() => openQuoteModal({ context })}
     <Link
       href={href}
       className={`group ${resolveButtonDisplay(className)} cursor-pointer items-center justify-center gap-2 btn-interactive active:scale-[0.97] ${variantStyles} ${className}`}
@@ -120,7 +114,6 @@ export function BookYourStayButton({
       {showArrow && (
         <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
       )}
-    </button>
     </Link>
   );
 }

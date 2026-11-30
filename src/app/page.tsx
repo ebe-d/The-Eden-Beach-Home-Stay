@@ -57,17 +57,6 @@ export const metadata = buildPageMetadata({
 });
 
 export default async function HomePage() {
-  const [settings, gallery, guides, availability, homepage, rooms, about, reviews] =
-    await Promise.all([
-      getSiteSettings(),
-      getGalleryImages(),
-      getCoastGuides(),
-      getAvailabilityBlocks(),
-      getHomepageContent(),
-      getRooms(),
-      getAboutContent(),
-      getApprovedReviews(),
-    ]);
   const [
     settings,
     gallery,
@@ -173,7 +162,6 @@ export default async function HomePage() {
               {/* Prominent Action Buttons */}
               <div className="mt-7 flex flex-wrap items-center gap-4">
                 <BookYourStayButton
-                  label="Book Your Stay"
                   label="Book Now"
                   variant="camel"
                   showArrow
@@ -248,15 +236,12 @@ export default async function HomePage() {
 
                   <div className="mt-4 flex items-center justify-between text-xs">
                     <span className="text-[#F5F2EB]/75">
-                      {primaryRoom?.pricingNote || "Tariffs on enquiry"}
                       From ₹{pricing.oneAdultRoomOnly}/night • Coupon Eligible
                     </span>
                     <Link
-                      href="/stay"
                       href="/book"
                       className="font-bold uppercase tracking-wider text-canva-camel hover:underline"
                     >
-                      Room Details →
                       Book Now →
                     </Link>
                   </div>
@@ -594,7 +579,6 @@ export default async function HomePage() {
                   </div>
                   <div>
                     <span className="font-bold text-canva-camel">Tariffs: </span>
-                    {primaryRoom?.pricingNote || "Provided upon enquiry only"}
                     From ₹{pricing.oneAdultRoomOnly}/night (1 person) & ₹{pricing.twoAdultsRoomOnly}/night (2 persons) •{" "}
                     <Link href="/book" className="underline text-[#C5A059] font-semibold">
                       Book Online with Razorpay
