@@ -69,6 +69,42 @@ export type AdminTab =
   | "reviews"
   | "account";
 
+export type AdminSection =
+  | "overview"
+  | "website"
+  | "reservations"
+  | "testimonials_hub"
+  | "account";
+
+const TAB_TO_SECTION: Record<AdminTab, AdminSection> = {
+  overview: "overview",
+  homepage: "website",
+  rooms: "website",
+  gallery: "website",
+  media: "website",
+  about: "website",
+  coast: "website",
+  facilities: "website",
+  contact: "website",
+  settings: "website",
+  themes: "website",
+  seo: "website",
+  bookings: "reservations",
+  enquiries: "reservations",
+  availability: "reservations",
+  testimonials: "testimonials_hub",
+  reviews: "testimonials_hub",
+  account: "account",
+};
+
+const DEFAULT_TAB_FOR_SECTION: Record<AdminSection, AdminTab> = {
+  overview: "overview",
+  website: "homepage",
+  reservations: "bookings",
+  testimonials_hub: "testimonials",
+  account: "account",
+};
+
 export function AdminDashboardClient({
   initialData,
 }: {
@@ -76,6 +112,7 @@ export function AdminDashboardClient({
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const activeSection: AdminSection = TAB_TO_SECTION[activeTab];
   const [currentUsername, setCurrentUsername] = useState(initialData.username);
   const [reviews, setReviews] = useState(initialData.reviews || []);
   const [testimonials, setTestimonials] = useState(initialData.testimonials || []);
@@ -91,19 +128,35 @@ export function AdminDashboardClient({
   const [rooms, setRooms] = useState(initialData.rooms);
   const [media, setMedia] = useState(initialData.media);
   const [about, setAbout] = useState(initialData.about);
-  const [seo, setSeo] = useState(initialData.seo);
-  const [themes, setThemes] = useState(initialData.themes || []);
-  const [themeSettings, setThemeSettings] = useState(initialData.themeSettings);
+  const [seo] = useState(initialData.seo);
+  const [themes] = useState(initialData.themes || []);
+  const [themeSettings] = useState(initialData.themeSettings);
 
   const [feedback, setFeedback] = useState<{
     msg: string;
     isError?: boolean;
   } | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [bootstrapping, setBootstrapping] = useState(false);
 
   function notify(msg: string, isError = false) {
     setFeedback({ msg, isError });
+    if (!isError && !msg.toLowerCase().includes("preview")) {
+      router.refresh();
+    }
+  }
+
+  function handleMediaUploaded(uploadedItems: typeof media) {
+    if (!uploadedItems || uploadedItems.length === 0) return;
+    setMedia((prev) => {
+      const seen = new Set(prev.map((m) => m.id));
+      return [...uploadedItems.filter((u) => !seen.has(u.id)), ...prev];
+    });
+  }
+
+  function selectSection(section: AdminSection) {
+    if (section !== activeSection) {
+      setActiveTab(DEFAULT_TAB_FOR_SECTION[section]);
+    }
   }
 
   async function handleLogout() {
@@ -121,7 +174,8 @@ export function AdminDashboardClient({
         notify(data.error || "Failed to publish changes.", true);
         return;
       }
-      notify("All public pages successfully refreshed with latest CMS content!");
+      router.refresh();
+      notify("All public pages refreshed with your latest edits and photos!");
     } catch {
       notify("Network error while publishing.", true);
     } finally {
@@ -129,93 +183,143 @@ export function AdminDashboardClient({
     }
   }
 
-  async function handleBootstrapDefaults() {
-    setBootstrapping(true);
-    try {
-      const res = await fetch("/api/admin/bootstrap", { method: "POST" });
-      if (!res.ok) {
-        notify("Could not initialize defaults.", true);
-        return;
-      }
-      notify("Initialized default content models in PostgreSQL.");
-      router.refresh();
-    } finally {
-      setBootstrapping(false);
-    }
-  }
+  const newEnquiriesCount = enquiries.filter((e) => e.status === "New").length;
+  const paidBookingsCount = bookings.filter((b) => b.paymentStatus === "paid").length;
+  const pendingTestimonialsCount = testimonials.filter((t) => t.status === "pending").length;
+  const pendingReviewsCount = reviews.filter((r) => r.status === "pending").length;
 
-  const newCount = enquiries.filter((e) => e.status === "New").length;
-
-  const tabs: Array<{
-    id: AdminTab;
+  const primarySections: Array<{
+    id: AdminSection;
     label: string;
+    subtitle: string;
     icon: typeof LayoutDashboard;
     badge?: number;
     badgeColor?: string;
   }> = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "homepage", label: "Homepage Editor", icon: Globe },
-    { id: "rooms", label: "Rooms & Stay", icon: BedDouble, badge: rooms.length },
-    { id: "media", label: "Photo & Media", icon: ImageIcon, badge: media.length },
-    { id: "coast", label: "Explore Coast", icon: Compass, badge: coastGuides.length },
-    { id: "about", label: "About Us", icon: BookOpen },
-    { id: "facilities", label: "Facilities", icon: Sparkles, badge: settings.facilities.length },
-    { id: "contact", label: "Contact & Location", icon: MapPin },
-    { id: "settings", label: "Packages & Settings", icon: Settings },
-    { id: "seo", label: "SEO Manager", icon: Search },
-    { id: "themes", label: "Themes & Seasons", icon: Palette, badge: themes.length },
     {
-      id: "testimonials",
-      label: "Testimonials & Coupons",
-      icon: Video,
-      badge:
-        testimonials.filter((t) => t.status === "pending").length > 0
-          ? testimonials.filter((t) => t.status === "pending").length
-          : testimonials.length,
+      id: "overview",
+      label: "Overview",
+      subtitle: "Summary & Shortcuts",
+      icon: LayoutDashboard,
+    },
+    {
+      id: "website",
+      label: "Website & Images",
+      subtitle: "Text, Photos, Themes & SEO",
+      icon: Globe,
+    },
+    {
+      id: "reservations",
+      label: "Payments & Booking Queries",
+      subtitle: "Razorpay, Enquiries & Dates",
+      icon: CreditCard,
+      badge: newEnquiriesCount > 0 ? newEnquiriesCount : paidBookingsCount,
       badgeColor:
-        testimonials.filter((t) => t.status === "pending").length > 0
-          ? "bg-amber-500 text-white font-bold"
+        newEnquiriesCount > 0
+          ? "bg-emerald-500 text-white font-bold"
           : undefined,
     },
     {
-      id: "bookings",
-      label: "Bookings & Pricing",
-      icon: CreditCard,
-      badge: bookings.filter((b) => b.paymentStatus === "paid").length || bookings.length,
-    },
-    {
-      id: "reviews",
-      label: "Guest Reviews",
-      icon: MessageSquare,
+      id: "testimonials_hub",
+      label: "Testimonials & Coupons",
+      subtitle: "Verify Stories & 10% Codes",
+      icon: Video,
       badge:
-        reviews.filter((r) => r.status === "pending").length > 0
-          ? reviews.filter((r) => r.status === "pending").length
-          : reviews.length,
+        pendingTestimonialsCount + pendingReviewsCount > 0
+          ? pendingTestimonialsCount + pendingReviewsCount
+          : testimonials.length,
       badgeColor:
-        reviews.filter((r) => r.status === "pending").length > 0
+        pendingTestimonialsCount > 0
           ? "bg-amber-500 text-white font-bold"
           : undefined,
     },
     {
       id: "account",
       label: "Account & Security",
+      subtitle: "Owner Credentials",
       icon: ShieldCheck,
+    },
+  ];
+
+  const websiteSubTabs: Array<{
+    id: AdminTab;
+    label: string;
+    icon: typeof Globe;
+    badge?: number;
+    badgeColor?: string;
+  }> = [
+    { id: "homepage", label: "Homepage", icon: Globe },
+    { id: "rooms", label: "Rooms & Stay", icon: BedDouble, badge: rooms.length },
+    { id: "gallery", label: "Public Gallery", icon: ImageIcon, badge: gallery.length },
+    { id: "media", label: "Photo Library", icon: Sparkles, badge: media.length },
+    { id: "about", label: "About Us", icon: BookOpen },
+    { id: "coast", label: "Explore Coast", icon: Compass, badge: coastGuides.length },
+    { id: "facilities", label: "Facilities", icon: Sparkles, badge: settings.facilities.length },
+    { id: "contact", label: "Contact & Map", icon: MapPin },
+    { id: "settings", label: "Packages & Policy", icon: Settings },
+    { id: "themes", label: "Themes & Look", icon: Palette, badge: themes.length },
+    { id: "seo", label: "Code & SEO Meta", icon: Search },
+  ];
+
+  const reservationSubTabs: Array<{
+    id: AdminTab;
+    label: string;
+    icon: typeof CreditCard;
+    badge?: number;
+    badgeColor?: string;
+  }> = [
+    {
+      id: "bookings",
+      label: "Payments Received & Pricing",
+      icon: CreditCard,
+      badge: paidBookingsCount || bookings.length,
     },
     {
       id: "enquiries",
-      label: "Enquiries",
+      label: "Booking Queries",
       icon: Inbox,
-      badge: newCount > 0 ? newCount : enquiries.length,
-      badgeColor: newCount > 0 ? "bg-emerald-500 text-white font-bold" : undefined,
+      badge: newEnquiriesCount > 0 ? newEnquiriesCount : enquiries.length,
+      badgeColor: newEnquiriesCount > 0 ? "bg-emerald-500 text-white font-bold" : undefined,
     },
     {
       id: "availability",
-      label: "Availability",
+      label: "Availability Calendar",
       icon: CalendarOff,
       badge: availability.length,
     },
-    { id: "gallery", label: "Public Gallery", icon: ImageIcon, badge: gallery.length },
   ];
+
+  const testimonialSubTabs: Array<{
+    id: AdminTab;
+    label: string;
+    icon: typeof Video;
+    badge?: number;
+    badgeColor?: string;
+  }> = [
+    {
+      id: "testimonials",
+      label: "Testimonials & 10% Coupons",
+      icon: Video,
+      badge: pendingTestimonialsCount > 0 ? pendingTestimonialsCount : testimonials.length,
+      badgeColor: pendingTestimonialsCount > 0 ? "bg-amber-500 text-white font-bold" : undefined,
+    },
+    {
+      id: "reviews",
+      label: "Guest Text Reviews",
+      icon: MessageSquare,
+      badge: pendingReviewsCount > 0 ? pendingReviewsCount : reviews.length,
+      badgeColor: pendingReviewsCount > 0 ? "bg-amber-500 text-white font-bold" : undefined,
+    },
+  ];
+
+  const activeSubTabs =
+    activeSection === "website"
+      ? websiteSubTabs
+      : activeSection === "reservations"
+      ? reservationSubTabs
+      : activeSection === "testimonials_hub"
+      ? testimonialSubTabs
+      : [];
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
@@ -304,43 +408,107 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* Main CMS Navigation Tab Strip */}
-      <nav
-        aria-label="CMS Navigation"
-        className="mt-6 flex flex-nowrap sm:flex-wrap gap-1.5 border-b border-eden-line/60 pb-3 overflow-x-auto scroll-smooth"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition whitespace-nowrap ${
-                active
-                  ? "bg-[#C5A059] text-white shadow-md font-bold"
-                  : "bg-eden-inset text-eden-ink hover:bg-eden-surface border border-eden-line/40"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{tab.label}</span>
-              {typeof tab.badge === "number" && (
-                <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                    tab.badgeColor
-                      ? tab.badgeColor
-                      : active
-                      ? "bg-black/20 text-white"
-                      : "bg-black/10 text-eden-muted"
+      {/* Main Simplified 5-Section Admin Navigation */}
+      <nav aria-label="Primary Admin Sections" className="mt-6 space-y-3">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          {primarySections.map((section) => {
+            const Icon = section.icon;
+            const active = activeSection === section.id;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => selectSection(section.id)}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition ${
+                  active
+                    ? "bg-[#C5A059] text-[#070D18] shadow-lg ring-2 ring-[#C5A059]/40"
+                    : "glass-card border border-eden-line/60 text-eden-ink hover:border-[#C5A059]/50"
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      active
+                        ? "bg-[#070D18] text-[#DFBA73]"
+                        : "bg-eden-inset text-[#C5A059]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-bold leading-tight">
+                      {section.label}
+                    </div>
+                    <div
+                      className={`truncate text-[10px] mt-0.5 ${
+                        active ? "text-[#070D18]/80 font-medium" : "text-eden-muted"
+                      }`}
+                    >
+                      {section.subtitle}
+                    </div>
+                  </div>
+                </div>
+                {typeof section.badge === "number" && (
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      section.badgeColor
+                        ? section.badgeColor
+                        : active
+                        ? "bg-[#070D18]/15 text-[#070D18]"
+                        : "bg-eden-inset text-eden-muted"
+                    }`}
+                  >
+                    {section.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Contextual Inner Sub-Navigation Bar */}
+        {activeSubTabs.length > 0 && (
+          <div
+            role="tablist"
+            aria-label="Section Pages"
+            className="flex flex-nowrap sm:flex-wrap gap-1.5 rounded-2xl border border-eden-line/50 bg-eden-inset/70 p-2 overflow-x-auto scroll-smooth"
+          >
+            {activeSubTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap ${
+                    active
+                      ? "bg-[#070D18] text-[#DFBA73] shadow-sm font-bold border border-[#C5A059]/40"
+                      : "text-eden-muted hover:text-eden-ink hover:bg-eden-surface/70"
                   }`}
                 >
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                  {typeof tab.badge === "number" && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                        tab.badgeColor
+                          ? tab.badgeColor
+                          : active
+                          ? "bg-[#C5A059]/25 text-[#DFBA73]"
+                          : "bg-black/10 text-eden-muted"
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </nav>
 
       {/* Active Tab Panel */}
@@ -359,6 +527,8 @@ export function AdminDashboardClient({
           <AdminHomepageTab
             initialContent={homepage}
             mediaItems={media}
+            onMediaUploaded={handleMediaUploaded}
+            onContentSaved={setHomepage}
             onFeedback={notify}
           />
         )}
@@ -366,18 +536,23 @@ export function AdminDashboardClient({
           <AdminRoomsTab
             initialRooms={rooms}
             mediaItems={media}
+            onMediaUploaded={handleMediaUploaded}
+            onRoomsChange={setRooms}
             onFeedback={notify}
           />
         )}
         {activeTab === "media" && (
           <AdminMediaTab
             initialItems={media}
+            onItemsChange={setMedia}
             onFeedback={notify}
           />
         )}
         {activeTab === "coast" && (
           <AdminCoastGuideTab
             guides={coastGuides}
+            mediaItems={media}
+            onMediaUploaded={handleMediaUploaded}
             onChange={setCoastGuides}
             onFeedback={notify}
           />
@@ -386,6 +561,8 @@ export function AdminDashboardClient({
           <AdminAboutTab
             initialAbout={about}
             mediaItems={media}
+            onMediaUploaded={handleMediaUploaded}
+            onAboutSaved={setAbout}
             onFeedback={notify}
           />
         )}
@@ -441,6 +618,8 @@ export function AdminDashboardClient({
         {activeTab === "gallery" && (
           <AdminGalleryTab
             images={gallery}
+            mediaItems={media}
+            onMediaUploaded={handleMediaUploaded}
             onChange={setGallery}
             onFeedback={notify}
           />

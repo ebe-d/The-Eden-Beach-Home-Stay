@@ -1,9 +1,8 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { coastGuides } from "@/db/schema";
-import { parsePositiveIntId, requireAdminApi } from "@/lib/api-helpers";
+import { parsePositiveIntId, requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS } from "@/lib/data";
 import { coastGuideSchema } from "@/lib/validation";
 
@@ -46,7 +45,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Coast guide entry not found." }, { status: 404 });
   }
 
-  revalidateTag(CACHE_TAGS.coastGuides, { expire: 0 });
+  revalidateSiteCaches([CACHE_TAGS.coastGuides], ["/", "/explore-the-coast"]);
   return NextResponse.json({ guide: updated });
 }
 
@@ -73,7 +72,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Coast guide entry not found." }, { status: 404 });
   }
 
-  revalidateTag(CACHE_TAGS.coastGuides, { expire: 0 });
+  revalidateSiteCaches([CACHE_TAGS.coastGuides], ["/", "/explore-the-coast"]);
   return NextResponse.json({ ok: true });
 }
 

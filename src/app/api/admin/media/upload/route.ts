@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 import { getDb } from "@/db";
 import { mediaItems } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS } from "@/lib/data";
 import { saveUploadedFile } from "@/lib/storage";
 
@@ -57,7 +56,7 @@ export async function POST(request: Request) {
       });
     }
 
-    revalidateTag(CACHE_TAGS.media, { expire: 0 });
+    revalidateSiteCaches([CACHE_TAGS.media, CACHE_TAGS.gallery], ["/", "/gallery"]);
 
     return NextResponse.json({
       success: true,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BedDouble, MapPin, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { BedDouble, MapPin, ShieldCheck } from "lucide-react";
 import type {
   PublicAboutContent,
   PublicGalleryImage,
@@ -23,19 +23,30 @@ export function HomestayIntroduction({
 }) {
   const tallPhoto =
     (homepage?.welcomeImages && homepage.welcomeImages[0]) ||
+    (about?.images && about.images[0]) ||
     gallery.find((g) => g.id === 6 || g.category === "Property")?.imageUrl ||
     "https://images.unsplash.com/photo-1781419044915-c729bde42f4c?auto=format&fit=crop&w=1200&q=80";
 
   const insetPhoto =
     (homepage?.welcomeImages && homepage.welcomeImages[1]) ||
+    (about?.images && about.images[1]) ||
     gallery.find((g) => g.id === 7 || g.category === "Beachfront Views")?.imageUrl ||
     "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80";
 
-  const heading = homepage?.welcomeHeading || "Timeless Coastal Rest, Delightful Stays";
+  const heading = homepage?.welcomeHeading || about?.heading || "Timeless Coastal Rest, Delightful Stays";
   const text =
     homepage?.welcomeText ||
     about?.intro ||
     `Nestled right on the shoreline of Christiankeri in Bailur, ${settings.businessName} welcomes just one booking at a time inside a single private beachfront room. Wake up to natural Arabian Sea sunlight, step directly onto the sands of Tudalli Beach, and savor unhurried coastal moments with genuine coastal hospitality.`;
+
+  const highlights =
+    about?.highlights && about.highlights.length > 0
+      ? about.highlights.slice(0, 3).map((h) => `${h.title}: ${h.desc}`)
+      : [
+        "One group exclusivity — never a crowded hotel",
+        "1 Main Bed + Optional Extra Sleeping Arrangements (Max 4 guests)",
+        "8–10 mins drive to Murudeshwar Temple & Statue",
+      ];
 
   return (
     <section className="overflow-hidden rounded-[32px] border border-[#C5A059]/30 bg-[#070D18] p-6 sm:p-10 lg:p-14 text-white shadow-2xl">
@@ -77,18 +88,18 @@ export function HomestayIntroduction({
 
             {/* Quick Stat Highlights */}
             <div className="sm:col-span-7 space-y-2.5 text-xs text-[#F5F2EB]/90">
-              <div className="flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10">
-                <ShieldCheck className="h-4 w-4 text-[#C5A059] shrink-0" />
-                <span>One group exclusivity — never a crowded hotel</span>
-              </div>
-              <div className="flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10">
-                <BedDouble className="h-4 w-4 text-[#C5A059] shrink-0" />
-                <span>1 Main Bed + Optional Extra Sleeping Arrangements (Max 4 guests)</span>
-              </div>
-              <div className="flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10">
-                <MapPin className="h-4 w-4 text-[#C5A059] shrink-0" />
-                <span>8–10 mins drive to Murudeshwar Temple & Statue</span>
-              </div>
+              {highlights.map((item, idx) => {
+                const Icon = idx === 0 ? ShieldCheck : idx === 1 ? BedDouble : MapPin;
+                return (
+                  <div
+                    key={`${idx}-${item.slice(0, 16)}`}
+                    className="flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10"
+                  >
+                    <Icon className="h-4 w-4 text-[#C5A059] shrink-0" />
+                    <span>{item}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
 

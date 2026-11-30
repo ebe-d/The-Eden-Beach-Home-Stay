@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { adminUsers } from "@/db/schema";
+import { resolveEnvOrSecret } from "./env-config";
 
 export const ADMIN_COOKIE_NAME = "eden_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -123,11 +124,18 @@ export function shouldUseSecureCookie(request: Request): boolean {
   }
 }
 
+function resolveAuthConfig(key: string): string | undefined {
+  return resolveEnvOrSecret(key);
+}
+
 function getSessionSecret(): string | null {
-  const secret = process.env.ADMIN_SESSION_SECRET?.trim();
+  const secret = resolveAuthConfig("ADMIN_SESSION_SECRET")?.trim();
   if (secret && secret.length >= 16) return secret;
   // Fallback safely to a deterministic session secret derived from credentials if hosting provider strips ADMIN_SESSION_SECRET
-  const fallbackSource = process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD || process.env.DATABASE_URL;
+  const fallbackSource =
+    resolveAuthConfig("ADMIN_PASSWORD_HASH") ||
+    resolveAuthConfig("ADMIN_PASSWORD") ||
+    resolveAuthConfig("DATABASE_URL");
   if (fallbackSource && fallbackSource.length >= 8) {
     return crypto.createHash("sha256").update(`eden_admin_session_${fallbackSource}`).digest("hex");
   }
@@ -145,9 +153,9 @@ export function isAdminAuthConfigured(): {
         "ADMIN_SESSION_SECRET is missing or too short (minimum 16 characters) in environment variables.",
     };
   }
-  const envHash = process.env.ADMIN_PASSWORD_HASH?.trim();
+  const envHash = resolveAuthConfig("ADMIN_PASSWORD_HASH")?.trim();
   const hasValidEnvHash = Boolean(envHash && isValidScryptHash(envHash));
-  const hasEnvPassword = Boolean(process.env.ADMIN_PASSWORD?.length);
+  const hasEnvPassword = Boolean(resolveAuthConfig("ADMIN_PASSWORD")?.length);
 
   if (envHash && !hasValidEnvHash && !hasEnvPassword && !isDatabaseConfigured()) {
     return {
@@ -178,7 +186,32 @@ export async function verifyAdminCredentials(
 
   const normalizedInput = username.trim().toLowerCase();
 
-  // 1. Check PostgreSQL admin_users table when DB is configured
+  // Never permit legacy hardcoded default credentials
+  if (password === "12345678") {
+    return { ok: false, reason: "Invalid username or password." };
+  }
+
+  // 1. Check AWS Secret / Environment-configured owner credentials first so rotating AWS Secrets takes immediate effect
+  const envUsername = (resolveAuthConfig("ADMIN_USERNAME")?.trim() || "owner").toLowerCase();
+  const envHash = resolveAuthConfig("ADMIN_PASSWORD_HASH")?.trim();
+  const envPass = resolveAuthConfig("ADMIN_PASSWORD");
+  const hasValidEnvHash = Boolean(envHash && isValidScryptHash(envHash));
+  const hasEnvPassword = Boolean(envPass && envPass.length > 0);
+
+  if (safeStringEqual(normalizedInput, envUsername) && (hasValidEnvHash || hasEnvPassword)) {
+    if (hasValidEnvHash && envHash) {
+      return verifyPasswordScrypt(password, envHash)
+        ? { ok: true }
+        : { ok: false, reason: "Invalid username or password." };
+    }
+    if (hasEnvPassword && envPass) {
+      return safeStringEqual(password, envPass)
+        ? { ok: true }
+        : { ok: false, reason: "Invalid username or password." };
+    }
+  }
+
+  // 2. Fallback to PostgreSQL admin_users table when env/AWS credentials are not overriding this username
   if (isDatabaseConfigured()) {
     try {
       const db = getDb();
@@ -191,27 +224,8 @@ export async function verifyAdminCredentials(
         return { ok: true };
       }
     } catch {
-      // Table may not be migrated yet; fall through to env credentials check
+      // Table may not be migrated yet; fall through to configuration checks
     }
-  }
-
-  // 2. Check environment-configured owner credentials
-  const envUsername = (process.env.ADMIN_USERNAME?.trim() || "owner").toLowerCase();
-  const usernameMatch = safeStringEqual(normalizedInput, envUsername);
-  if (!usernameMatch) {
-    return { ok: false, reason: "Invalid username or password." };
-  }
-
-  const envHash = process.env.ADMIN_PASSWORD_HASH?.trim();
-  if (envHash && isValidScryptHash(envHash)) {
-    return verifyPasswordScrypt(password, envHash)
-      ? { ok: true }
-      : { ok: false, reason: "Invalid username or password." };
-  }
-
-  const envPass = process.env.ADMIN_PASSWORD;
-  if (envPass && envPass.length > 0 && safeStringEqual(password, envPass)) {
-    return { ok: true };
   }
 
   if (envHash && !isValidScryptHash(envHash) && !(envPass && envPass.length > 0)) {
@@ -343,6 +357,24 @@ export async function updateOwnerCredentials(
     return { ok: false, reason: "Current password does not match." };
   }
 
+  if (newPassword && newPassword === "12345678") {
+    return { ok: false, reason: "That default password is blocked for security. Choose a unique password." };
+  }
+
+  const envUsername = (resolveAuthConfig("ADMIN_USERNAME")?.trim() || "owner").toLowerCase();
+  const envHash = resolveAuthConfig("ADMIN_PASSWORD_HASH")?.trim();
+  const envPass = resolveAuthConfig("ADMIN_PASSWORD");
+  const isEnvControlled =
+    currentUsername.toLowerCase() === envUsername &&
+    (Boolean(envHash && isValidScryptHash(envHash)) || Boolean(envPass && envPass.length > 0));
+  if (isEnvControlled && newPassword && newPassword.length > 0) {
+    return {
+      ok: false,
+      reason:
+        "Owner password is controlled by your AWS Secret / environment variable (ADMIN_PASSWORD or ADMIN_PASSWORD_HASH). Update it in AWS Amplify Secrets or .env.local and redeploy.",
+    };
+  }
+
   if (!isDatabaseConfigured()) {
     return {
       ok: false,
@@ -404,10 +436,10 @@ export async function updateOwnerCredentials(
       updatedUsername: targetUsername,
       newToken,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       ok: false,
-      reason: err?.message || "Failed to update credentials in database.",
+      reason: err instanceof Error ? err.message : "Failed to update credentials in database.",
     };
   }
 }

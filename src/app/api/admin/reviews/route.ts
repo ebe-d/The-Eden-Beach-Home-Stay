@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 import { desc } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureCmsTablesExist } from "@/db/auto-migrate";
 import { guestReviews, REVIEW_STATUSES, REVIEW_SOURCES } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS } from "@/lib/data";
 
 const createReviewSchema = z.object({
@@ -55,9 +54,10 @@ export async function GET() {
     }));
 
     return NextResponse.json({ reviews: formatted });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to fetch reviews.";
     return NextResponse.json(
-      { error: err?.message || "Failed to fetch reviews." },
+      { error: message },
       { status: 500 }
     );
   }
@@ -106,11 +106,7 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    try {
-      revalidateTag(CACHE_TAGS.reviews, { expire: 0 });
-    } catch {
-      // Graceful
-    }
+    revalidateSiteCaches([CACHE_TAGS.reviews], ["/"]);
 
     return NextResponse.json({
       ok: true,
@@ -132,9 +128,10 @@ export async function POST(request: Request) {
         updatedAt: inserted.updatedAt.toISOString(),
       },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to create review.";
     return NextResponse.json(
-      { error: err?.message || "Failed to create review." },
+      { error: message },
       { status: 500 }
     );
   }

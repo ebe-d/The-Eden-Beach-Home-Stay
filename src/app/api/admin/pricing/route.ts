@@ -1,10 +1,9 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { ensureCmsTablesExist } from "@/db/auto-migrate";
 import { pricingSettings } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS, readPricingSettingsUncached } from "@/lib/data";
 import { pricingSettingsUpdateSchema } from "@/lib/validation";
 
@@ -66,11 +65,7 @@ export async function PATCH(request: Request) {
       .returning();
   }
 
-  try {
-    revalidateTag(CACHE_TAGS.pricing, { expire: 0 });
-  } catch {
-    // Graceful
-  }
+  revalidateSiteCaches([CACHE_TAGS.pricing], ["/", "/book", "/packages", "/testimonials"]);
 
   return NextResponse.json({
     ok: true,

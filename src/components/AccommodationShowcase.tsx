@@ -2,22 +2,30 @@
 
 import Link from "next/link";
 import { ArrowRight, Bath, BedDouble, Check, Snowflake, Users, Wifi } from "lucide-react";
-import type { PublicGalleryImage, PublicRoomItem, PublicSiteSettings } from "@/db/defaults";
+import {
+  DEFAULT_PRICING_SETTINGS,
+  type PublicGalleryImage,
+  type PublicPricingSettings,
+  type PublicRoomItem,
+  type PublicSiteSettings,
+} from "@/db/defaults";
 import { CoastalImage } from "./CoastalImage";
 import { BookYourStayButton } from "./WhatsappButton";
 
 export function AccommodationShowcase({
-  settings,
   gallery,
   rooms,
+  pricing = DEFAULT_PRICING_SETTINGS,
 }: {
-  settings: PublicSiteSettings;
+  settings?: PublicSiteSettings;
   gallery: PublicGalleryImage[];
   rooms?: PublicRoomItem[];
+  pricing?: PublicPricingSettings;
 }) {
   const primaryRoom = rooms && rooms.length > 0 ? rooms[0] : null;
 
   const bedroomPhoto =
+    primaryRoom?.galleryImages?.[0] ||
     primaryRoom?.imageUrl ||
     gallery.find((g) => g.category === "Beds" || g.category === "Bedroom")?.imageUrl ||
     "https://images.unsplash.com/photo-1779870458288-95fd59cd2c5b?auto=format&fit=crop&w=1400&q=80";
@@ -38,6 +46,8 @@ export function AccommodationShowcase({
   const pricingNote = primaryRoom?.pricingNote || "Price on Enquiry Only";
 
   const diningPhoto =
+    primaryRoom?.galleryImages?.[1] ||
+    gallery.find((g) => g.category === "Property" || g.category === "Bedroom")?.imageUrl ||
     "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=1400&q=80";
 
   return (
@@ -179,12 +189,37 @@ export function AccommodationShowcase({
                     <span>Direct access to Tudalli Beach in Bailur</span>
                   </li>
                 </ul>
+
+                <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-2xl border border-[#C5A059]/30 bg-black/35 p-3">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#DFBA73]">
+                      1 Person
+                    </div>
+                    <div className="font-serif text-xl font-bold text-white">
+                      ₹{pricing.oneAdultRoomOnly.toLocaleString("en-IN")}
+                      <span className="font-sans text-[11px] font-normal text-white/70">/night</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#DFBA73]">
+                      2 Persons
+                    </div>
+                    <div className="font-serif text-xl font-bold text-white">
+                      ₹{pricing.twoAdultsRoomOnly.toLocaleString("en-IN")}
+                      <span className="font-sans text-[11px] font-normal text-white/70">/night</span>
+                    </div>
+                  </div>
+                  <div className="col-span-2 text-[10px] text-[#F5F2EB]/75 border-t border-white/10 pt-2">
+                    Kids 5–10 yrs: +₹{pricing.child5To10RoomOnly}/night • Under 5 free
+                  </div>
+                </div>
               </div>
 
               <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-white/15">
                 <BookYourStayButton
                   label="Book Now"
                   context={{ packageType: "Room Only" }}
+                  showArrow
                   className="py-2.5 px-5 text-xs w-full sm:w-auto text-center"
                 />
                 <Link
@@ -241,12 +276,37 @@ export function AccommodationShowcase({
                     <span>Guest choice of Lunch or Dinner</span>
                   </li>
                 </ul>
+
+                <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-2xl border border-[#C5A059]/30 bg-black/35 p-3">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#DFBA73]">
+                      1 Person
+                    </div>
+                    <div className="font-serif text-xl font-bold text-white">
+                      ₹{pricing.oneAdultWithFood.toLocaleString("en-IN")}
+                      <span className="font-sans text-[11px] font-normal text-white/70">/night</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[#DFBA73]">
+                      2 Persons
+                    </div>
+                    <div className="font-serif text-xl font-bold text-white">
+                      ₹{pricing.twoAdultsWithFood.toLocaleString("en-IN")}
+                      <span className="font-sans text-[11px] font-normal text-white/70">/night</span>
+                    </div>
+                  </div>
+                  <div className="col-span-2 text-[10px] text-[#F5F2EB]/75 border-t border-white/10 pt-2">
+                    Kids 5–10 yrs: +₹{pricing.child5To10WithFood}/night • Under 5 free (kid meal ₹{pricing.childUnder5DefaultFood})
+                  </div>
+                </div>
               </div>
 
               <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-white/15">
                 <BookYourStayButton
                   label="Book Now"
                   context={{ packageType: "Breakfast + Dinner" }}
+                  showArrow
                   className="py-2.5 px-5 text-xs w-full sm:w-auto text-center"
                 />
                 <Link

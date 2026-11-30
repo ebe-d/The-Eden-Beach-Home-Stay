@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { TestimonialsPageClient } from "@/components/TestimonialsPageClient";
 import { getApprovedTestimonials, getPricingSettings } from "@/lib/data";
 import { buildPageMetadata } from "@/lib/seo";
@@ -17,17 +16,9 @@ export default async function TestimonialsPage() {
   ]);
 
   return (
-    <Suspense
-      fallback={
-        <div className="glass-card rounded-[28px] p-8 text-center text-sm text-eden-muted">
-          Loading guest testimonials...
-        </div>
-      }
-    >
-      <TestimonialsPageClient
-        testimonials={testimonials}
-        defaultDiscountPercent={pricing.defaultTestimonialDiscountPercent}
-      />
-    </Suspense>
+    <TestimonialsPageClient
+      testimonials={testimonials}
+      defaultDiscountPercent={pricing.defaultTestimonialDiscountPercent}
+    />
   );
 }

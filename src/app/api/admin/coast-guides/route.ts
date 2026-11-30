@@ -1,8 +1,7 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import { coastGuides } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS, getAdminCoastGuides } from "@/lib/data";
 import { coastGuideSchema } from "@/lib/validation";
 
@@ -39,7 +38,7 @@ export async function POST(request: Request) {
     .values({ ...parsed.data, updatedAt: new Date() })
     .returning();
 
-  revalidateTag(CACHE_TAGS.coastGuides, { expire: 0 });
+  revalidateSiteCaches([CACHE_TAGS.coastGuides], ["/", "/explore-the-coast"]);
   return NextResponse.json({ guide: created }, { status: 201 });
 }
 

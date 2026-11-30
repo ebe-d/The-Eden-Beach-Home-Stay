@@ -1,9 +1,8 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { availabilityBlocks } from "@/db/schema";
-import { parsePositiveIntId, requireAdminApi } from "@/lib/api-helpers";
+import { parsePositiveIntId, requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS } from "@/lib/data";
 
 export async function DELETE(
@@ -29,7 +28,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Availability block not found." }, { status: 404 });
   }
 
-  revalidateTag(CACHE_TAGS.availability, { expire: 0 });
+  revalidateSiteCaches([CACHE_TAGS.availability], ["/", "/stay", "/book", "/contact"]);
   return NextResponse.json({ ok: true });
 }
 

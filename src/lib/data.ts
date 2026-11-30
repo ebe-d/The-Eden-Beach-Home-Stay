@@ -6,7 +6,6 @@ import {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_COAST_GUIDES,
   DEFAULT_GALLERY_IMAGES,
-  DEFAULT_GUEST_REVIEWS,
   DEFAULT_HOMEPAGE_CONTENT,
   DEFAULT_PRICING_SETTINGS,
   DEFAULT_ROOMS,
@@ -50,6 +49,7 @@ import {
   siteSettings,
   themeSettings,
   themes,
+  GALLERY_CATEGORIES,
   type CoastDestination,
   type GalleryCategory,
 } from "@/db/schema";
@@ -134,7 +134,7 @@ export async function readSiteSettingsUncached(): Promise<PublicSiteSettings> {
 
 export async function getGalleryImages(): Promise<PublicGalleryImage[]> {
   "use cache";
-  cacheTag(CACHE_TAGS.gallery);
+  cacheTag(CACHE_TAGS.gallery, CACHE_TAGS.media);
   cacheLife("minutes");
 
   if (!isDatabaseConfigured()) {
@@ -176,12 +176,16 @@ export async function getGalleryImages(): Promise<PublicGalleryImage[]> {
       isVisible: row.isVisible,
     }));
 
+    const allowedGalleryCategories = new Set<string>(GALLERY_CATEGORIES);
     for (const m of mediaRows) {
+      if (!allowedGalleryCategories.has(m.category)) {
+        continue;
+      }
       combined.unshift({
         id: m.id + 10000,
         title: m.title,
         caption: m.caption,
-        category: (m.category as GalleryCategory) || "Property",
+        category: m.category as GalleryCategory,
         imageUrl: m.url,
         isStockPlaceholder: false,
         sortOrder: m.sortOrder,

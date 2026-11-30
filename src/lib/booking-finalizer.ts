@@ -1,7 +1,7 @@
-import { revalidateTag } from "next/cache";
 import { and, eq, gt } from "drizzle-orm";
 import { getDb } from "@/db";
 import { availabilityBlocks, bookings } from "@/db/schema";
+import { revalidateSiteCaches } from "@/lib/api-helpers";
 import { consumeCouponAtomically } from "@/lib/coupons";
 import { CACHE_TAGS } from "@/lib/data";
 
@@ -101,11 +101,7 @@ export async function finalizePaidBooking(
   });
 
   if (result.found && !result.alreadyPaid) {
-    try {
-      revalidateTag(CACHE_TAGS.availability, { expire: 0 });
-    } catch {
-      // Safe outside request lifecycle
-    }
+    revalidateSiteCaches([CACHE_TAGS.availability], ["/", "/stay", "/book"]);
   }
 
   return result;

@@ -2,38 +2,36 @@
 
 import { useState } from "react";
 import {
-  Check,
-  ChevronDown,
-  ChevronUp,
   Eye,
-  EyeOff,
   Globe,
-  ImageIcon,
   Loader2,
   Plus,
-  RefreshCw,
   Save,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import type { PublicHomepageContent, PublicMediaItem } from "@/db/defaults";
 import type { ExperienceItem, HeroSlide, SectionVisibility } from "@/db/schema";
 import { CoastalImage } from "@/components/CoastalImage";
+import { AdminImageUploadPreview } from "./AdminImageUploadPreview";
 
 export function AdminHomepageTab({
   initialContent,
   mediaItems,
+  onMediaUploaded,
+  onContentSaved,
   onFeedback,
 }: {
   initialContent: PublicHomepageContent;
   mediaItems: PublicMediaItem[];
+  onMediaUploaded?: (items: PublicMediaItem[]) => void;
+  onContentSaved?: (next: PublicHomepageContent) => void;
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
   const [content, setContent] = useState<PublicHomepageContent>(initialContent);
+  const [savedContent, setSavedContent] = useState<PublicHomepageContent>(initialContent);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-  const [activeMediaTarget, setActiveMediaTarget] = useState<string | null>(null);
 
   function updateField<K extends keyof PublicHomepageContent>(
     key: K,
@@ -91,8 +89,10 @@ export function AdminHomepageTab({
         return;
       }
       setContent(data.content);
+      setSavedContent(data.content);
+      onContentSaved?.(data.content);
       setDirty(false);
-      onFeedback("Homepage content saved persistently!");
+      onFeedback("Homepage content saved and published to main site!");
     } catch {
       onFeedback("Network error while saving homepage.", true);
     } finally {
@@ -219,33 +219,22 @@ export function AdminHomepageTab({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-eden-soft">
-              Hero Main Background Image URL *
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={content.heroImageUrl}
-                onChange={(e) => updateField("heroImageUrl", e.target.value)}
-                className="flex-1 rounded-2xl border border-eden-line bg-eden-input px-4 py-2.5 text-sm text-eden-ink outline-none focus:border-[#C5A059]"
-                placeholder="https://... or /uploads/..."
-              />
-            </div>
-            {mediaItems.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-eden-muted">
-                <span>Select from media:</span>
-                {mediaItems.slice(0, 5).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => updateField("heroImageUrl", m.url)}
-                    className="rounded-lg border border-eden-line bg-eden-inset px-2 py-0.5 text-[11px] hover:border-[#C5A059]"
-                  >
-                    {m.title}
-                  </button>
-                ))}
-              </div>
-            )}
+            <AdminImageUploadPreview
+              label="Hero Main Background Photograph"
+              value={content.heroImageUrl}
+              savedValue={savedContent.heroImageUrl}
+              onChange={(url) => updateField("heroImageUrl", url)}
+              previewVariant="hero"
+              previewMeta={{
+                title: content.heroTitle,
+                subtitle: content.heroSubtitle,
+              }}
+              mediaItems={mediaItems}
+              onMediaUploaded={onMediaUploaded}
+              onFeedback={onFeedback}
+              uploadCategory="CMS Asset"
+              required
+            />
           </div>
         </div>
 
@@ -265,21 +254,13 @@ export function AdminHomepageTab({
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {content.heroSlides.map((slide, idx) => (
               <div
                 key={slide.id || idx}
-                className="flex items-center gap-3 rounded-2xl bg-eden-inset p-3 border border-eden-line/40"
+                className="rounded-2xl bg-eden-inset p-4 border border-eden-line/40 space-y-3"
               >
-                <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-black/30">
-                  <CoastalImage
-                    src={slide.imageUrl}
-                    alt={slide.title || "Slide"}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="flex-1 min-w-0 grid gap-2 sm:grid-cols-2">
+                <div className="flex items-center justify-between gap-3">
                   <input
                     type="text"
                     value={slide.title || ""}
@@ -288,29 +269,37 @@ export function AdminHomepageTab({
                       next[idx] = { ...next[idx], title: e.target.value };
                       updateField("heroSlides", next);
                     }}
-                    placeholder="Slide Title"
-                    className="rounded-xl border border-eden-line bg-eden-input px-3 py-1.5 text-xs text-eden-ink"
+                    placeholder="Slide / Coastal Experience Feature Title"
+                    className="flex-1 rounded-xl border border-eden-line bg-eden-input px-3 py-2 text-xs font-semibold text-eden-ink"
                   />
-                  <input
-                    type="text"
-                    value={slide.imageUrl}
-                    onChange={(e) => {
-                      const next = [...content.heroSlides];
-                      next[idx] = { ...next[idx], imageUrl: e.target.value };
-                      updateField("heroSlides", next);
-                    }}
-                    placeholder="Image URL"
-                    className="rounded-xl border border-eden-line bg-eden-input px-3 py-1.5 text-xs text-eden-ink"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => removeSlide(idx)}
+                    className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl"
+                    title="Remove slide"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeSlide(idx)}
-                  className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-xl"
-                  title="Remove slide"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <AdminImageUploadPreview
+                  label={`Slide #${idx + 1} Feature Photograph`}
+                  value={slide.imageUrl}
+                  savedValue={savedContent.heroSlides?.[idx]?.imageUrl}
+                  onChange={(url) => {
+                    const next = [...content.heroSlides];
+                    next[idx] = { ...next[idx], imageUrl: url };
+                    updateField("heroSlides", next);
+                  }}
+                  previewVariant="hero"
+                  previewMeta={{
+                    title: slide.title || content.heroTitle,
+                    subtitle: content.heroSubtitle,
+                  }}
+                  mediaItems={mediaItems}
+                  onMediaUploaded={onMediaUploaded}
+                  onFeedback={onFeedback}
+                  uploadCategory="CMS Asset"
+                />
               </div>
             ))}
           </div>
@@ -358,6 +347,50 @@ export function AdminHomepageTab({
               onChange={(e) => updateField("welcomeText", e.target.value)}
               className="w-full rounded-2xl border border-eden-line bg-eden-input px-4 py-2.5 text-sm text-eden-ink outline-none focus:border-[#C5A059]"
               placeholder="A secluded beachfront haven on the pristine shores of Bailur..."
+            />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2 pt-2">
+            <AdminImageUploadPreview
+              label="Welcome Tall Editorial Photograph"
+              value={content.welcomeImages?.[0] || ""}
+              savedValue={savedContent.welcomeImages?.[0] || ""}
+              onChange={(url) => {
+                const next = [...(content.welcomeImages || [])];
+                next[0] = url;
+                updateField("welcomeImages", next.filter(Boolean));
+              }}
+              previewVariant="welcome-tall"
+              previewMeta={{
+                badge: "Bailur Beach Road, Christiankeri",
+                title: content.welcomeHeading || "Timeless Coastal Rest, Delightful Stays",
+              }}
+              mediaItems={mediaItems}
+              onMediaUploaded={onMediaUploaded}
+              onFeedback={onFeedback}
+              uploadCategory="CMS Asset"
+            />
+
+            <AdminImageUploadPreview
+              label="Welcome Inset Shoreline Photograph"
+              value={content.welcomeImages?.[1] || ""}
+              savedValue={savedContent.welcomeImages?.[1] || ""}
+              onChange={(url) => {
+                const next = [...(content.welcomeImages || [])];
+                if (!next[0]) {
+                  next[0] = content.heroImageUrl;
+                }
+                next[1] = url;
+                updateField("welcomeImages", next.filter(Boolean));
+              }}
+              previewVariant="welcome-inset"
+              previewMeta={{
+                badge: "Tudalli Shore",
+              }}
+              mediaItems={mediaItems}
+              onMediaUploaded={onMediaUploaded}
+              onFeedback={onFeedback}
+              uploadCategory="CMS Asset"
             />
           </div>
         </div>

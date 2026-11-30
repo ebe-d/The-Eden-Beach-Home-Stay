@@ -342,6 +342,29 @@ async function runAsyncAuthChecks() {
       (await verifyAdminCredentials("owner", "fallback-password")).ok,
       false
     );
+
+    // Legacy weak default 12345678 must always be rejected
+    process.env.ADMIN_PASSWORD_HASH = "";
+    process.env.ADMIN_PASSWORD = "12345678";
+    assert.equal(
+      (await verifyAdminCredentials("owner", "12345678")).ok,
+      false
+    );
+
+    // AWS Amplify process.env.secrets JSON must take priority when present
+    const origSecrets = process.env.secrets;
+    process.env.secrets = JSON.stringify({
+      ADMIN_PASSWORD: "aws-secret-strong-password",
+    });
+    assert.equal(
+      (await verifyAdminCredentials("owner", "aws-secret-strong-password")).ok,
+      true
+    );
+    assert.equal(
+      (await verifyAdminCredentials("owner", "12345678")).ok,
+      false
+    );
+    process.env.secrets = origSecrets;
   } finally {
     process.env.DATABASE_URL = origDb;
     process.env.ADMIN_USERNAME = origUser;

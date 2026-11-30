@@ -1,9 +1,8 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { siteSettings } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS, readSiteSettingsUncached } from "@/lib/data";
 import { settingsUpdateSchema } from "@/lib/validation";
 import { normalizeWhatsappNumber } from "@/lib/whatsapp";
@@ -68,7 +67,7 @@ export async function PUT(request: Request) {
     await db.update(siteSettings).set(values).where(eq(siteSettings.id, 1));
   }
 
-  revalidateTag(CACHE_TAGS.settings, { expire: 0 });
+  revalidateSiteCaches([CACHE_TAGS.settings], ["/", "/stay", "/packages", "/contact", "/book"]);
   const settings = await readSiteSettingsUncached();
   return NextResponse.json({ settings });
 }

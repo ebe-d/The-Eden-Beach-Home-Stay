@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   BedDouble,
-  Check,
   Copy,
   Eye,
   EyeOff,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import type { PublicMediaItem, PublicRoomItem } from "@/db/defaults";
 import { CoastalImage } from "@/components/CoastalImage";
+import { AdminImageUploadPreview } from "./AdminImageUploadPreview";
 
 const STANDARD_FACILITIES = [
   "Air Conditioning",
@@ -35,20 +35,26 @@ const STANDARD_FACILITIES = [
 export function AdminRoomsTab({
   initialRooms,
   mediaItems,
+  onMediaUploaded,
+  onRoomsChange,
   onFeedback,
 }: {
   initialRooms: PublicRoomItem[];
   mediaItems: PublicMediaItem[];
+  onMediaUploaded?: (items: PublicMediaItem[]) => void;
+  onRoomsChange?: (next: PublicRoomItem[]) => void;
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
   const [rooms, setRooms] = useState<PublicRoomItem[]>(initialRooms);
   const [editingRoom, setEditingRoom] = useState<PublicRoomItem | null>(null);
+  const [savedCoverUrl, setSavedCoverUrl] = useState<string>("");
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   function startCreate() {
     setIsNew(true);
+    setSavedCoverUrl("");
     setEditingRoom({
       id: 0,
       name: "",
@@ -109,10 +115,14 @@ export function AdminRoomsTab({
       }
 
       if (isNew) {
-        setRooms([...rooms, data.room]);
+        const next = [...rooms, data.room];
+        setRooms(next);
+        onRoomsChange?.(next);
         onFeedback("Added new room listing.");
       } else {
-        setRooms(rooms.map((r) => (r.id === data.room.id ? data.room : r)));
+        const next = rooms.map((r) => (r.id === data.room.id ? data.room : r));
+        setRooms(next);
+        onRoomsChange?.(next);
         onFeedback("Updated room specifications.");
       }
       setEditingRoom(null);
@@ -131,7 +141,9 @@ export function AdminRoomsTab({
         onFeedback("Failed to delete room.", true);
         return;
       }
-      setRooms(rooms.filter((r) => r.id !== id));
+      const next = rooms.filter((r) => r.id !== id);
+      setRooms(next);
+      onRoomsChange?.(next);
       setDeletingId(null);
       if (editingRoom?.id === id) setEditingRoom(null);
       onFeedback("Deleted room listing.");
@@ -319,37 +331,70 @@ export function AdminRoomsTab({
                 />
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-eden-soft">
-                  Primary Room Photograph URL *
-                </label>
-                <input
-                  type="text"
-                  required
+              <div className="sm:col-span-2 space-y-4">
+                <AdminImageUploadPreview
+                  label="Primary Room Photograph (Sanctuary Cover)"
                   value={editingRoom.imageUrl}
-                  onChange={(e) =>
-                    setEditingRoom({ ...editingRoom, imageUrl: e.target.value })
+                  savedValue={isNew ? undefined : savedCoverUrl || initialRooms.find((r) => r.id === editingRoom.id)?.imageUrl}
+                  onChange={(url) =>
+                    setEditingRoom({ ...editingRoom, imageUrl: url })
                   }
-                  className="w-full rounded-2xl border border-eden-line bg-eden-input px-4 py-2.5 text-sm text-eden-ink outline-none focus:border-[#C5A059]"
-                  placeholder="https://... or /uploads/..."
+                  previewVariant="room-card"
+                  previewMeta={{
+                    title: editingRoom.name || "The Eden Beachfront Sanctuary Room",
+                    bedInfo: editingRoom.bedInfo,
+                    maxGuests: editingRoom.capacityGuests,
+                    badge: editingRoom.isFeatured ? "Featured Sanctuary" : "Private Room",
+                  }}
+                  mediaItems={mediaItems}
+                  onMediaUploaded={onMediaUploaded}
+                  onFeedback={onFeedback}
+                  uploadCategory="CMS Asset"
+                  required
                 />
-                {mediaItems.length > 0 && (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-eden-muted">
-                    <span>Quick pick from media:</span>
-                    {mediaItems.slice(0, 5).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() =>
-                          setEditingRoom({ ...editingRoom, imageUrl: m.url })
-                        }
-                        className="rounded-lg border border-eden-line bg-eden-inset px-2 py-0.5 text-[11px] hover:border-[#C5A059]"
-                      >
-                        {m.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <AdminImageUploadPreview
+                    label="Room Package Photo #1 (Room Only Card)"
+                    value={editingRoom.galleryImages?.[0] || ""}
+                    savedValue={isNew ? undefined : initialRooms.find((r) => r.id === editingRoom.id)?.galleryImages?.[0] || ""}
+                    onChange={(url) => {
+                      const nextGallery = [...(editingRoom.galleryImages || [])];
+                      nextGallery[0] = url;
+                      setEditingRoom({ ...editingRoom, galleryImages: nextGallery.filter(Boolean) });
+                    }}
+                    previewVariant="gallery-card"
+                    previewMeta={{
+                      badge: "Room Only Package",
+                      title: `${editingRoom.name || "Private Room"} — Room Card`,
+                    }}
+                    mediaItems={mediaItems}
+                    onMediaUploaded={onMediaUploaded}
+                    onFeedback={onFeedback}
+                    uploadCategory="CMS Asset"
+                  />
+
+                  <AdminImageUploadPreview
+                    label="Room Package Photo #2 (Meals & Amenities Card)"
+                    value={editingRoom.galleryImages?.[1] || ""}
+                    savedValue={isNew ? undefined : initialRooms.find((r) => r.id === editingRoom.id)?.galleryImages?.[1] || ""}
+                    onChange={(url) => {
+                      const nextGallery = [...(editingRoom.galleryImages || [])];
+                      if (!nextGallery[0]) nextGallery[0] = editingRoom.imageUrl;
+                      nextGallery[1] = url;
+                      setEditingRoom({ ...editingRoom, galleryImages: nextGallery.filter(Boolean) });
+                    }}
+                    previewVariant="gallery-card"
+                    previewMeta={{
+                      badge: "Stay + Dining",
+                      title: `${editingRoom.name || "Private Room"} — Dining Card`,
+                    }}
+                    mediaItems={mediaItems}
+                    onMediaUploaded={onMediaUploaded}
+                    onFeedback={onFeedback}
+                    uploadCategory="CMS Asset"
+                  />
+                </div>
               </div>
 
               <div>
@@ -474,9 +519,8 @@ export function AdminRoomsTab({
         {rooms.map((room) => (
           <div
             key={room.id}
-            className={`glass-card rounded-[28px] overflow-hidden border transition-all duration-300 ${
-              room.isVisible ? "border-eden-line/60" : "border-rose-300 opacity-60"
-            }`}
+            className={`glass-card rounded-[28px] overflow-hidden border transition-all duration-300 ${room.isVisible ? "border-eden-line/60" : "border-rose-300 opacity-60"
+              }`}
           >
             <div className="relative aspect-[16/9] w-full overflow-hidden bg-black/20">
               <CoastalImage
@@ -493,11 +537,10 @@ export function AdminRoomsTab({
                   </span>
                 )}
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold shadow-md ${
-                    room.isVisible
-                      ? "bg-emerald-600 text-white"
-                      : "bg-slate-700 text-white"
-                  }`}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold shadow-md ${room.isVisible
+                    ? "bg-emerald-600 text-white"
+                    : "bg-slate-700 text-white"
+                    }`}
                 >
                   {room.isVisible ? "Live" : "Hidden"}
                 </span>

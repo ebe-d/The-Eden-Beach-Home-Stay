@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { resolveEnvOrSecret } from "./env-config";
 
 export type UploadResult = {
   url: string;
@@ -45,13 +46,14 @@ export type CloudinarySignedTicket = {
 };
 
 export function isCloudinaryConfigured(): boolean {
-  if (process.env.CLOUDINARY_URL && process.env.CLOUDINARY_URL.trim().length > 0) {
+  const cloudinaryUrl = resolveEnvOrSecret("CLOUDINARY_URL");
+  if (cloudinaryUrl && cloudinaryUrl.trim().length > 0) {
     return true;
   }
   return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET
+    resolveEnvOrSecret("CLOUDINARY_CLOUD_NAME") &&
+      resolveEnvOrSecret("CLOUDINARY_API_KEY") &&
+      resolveEnvOrSecret("CLOUDINARY_API_SECRET")
   );
 }
 
@@ -60,10 +62,11 @@ function parseCloudinaryConfig(): {
   apiKey: string;
   apiSecret: string;
 } | null {
-  if (process.env.CLOUDINARY_URL) {
+  const cloudinaryUrl = resolveEnvOrSecret("CLOUDINARY_URL");
+  if (cloudinaryUrl) {
     try {
       // Format: cloudinary://api_key:api_secret@cloud_name
-      const uri = new URL(process.env.CLOUDINARY_URL);
+      const uri = new URL(cloudinaryUrl);
       const cloudName = uri.hostname;
       const apiKey = uri.username;
       const apiSecret = uri.password;
@@ -75,9 +78,9 @@ function parseCloudinaryConfig(): {
     }
   }
 
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  const cloudName = resolveEnvOrSecret("CLOUDINARY_CLOUD_NAME")?.trim();
+  const apiKey = resolveEnvOrSecret("CLOUDINARY_API_KEY")?.trim();
+  const apiSecret = resolveEnvOrSecret("CLOUDINARY_API_SECRET")?.trim();
 
   if (cloudName && apiKey && apiSecret) {
     return { cloudName, apiKey, apiSecret };

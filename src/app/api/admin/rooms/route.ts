@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
-import { asc } from "drizzle-orm";
 import { getDb } from "@/db";
 import { ensureCmsTablesExist } from "@/db/auto-migrate";
 import { rooms } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS, readRoomsUncached } from "@/lib/data";
 
 export async function GET() {
@@ -49,7 +47,7 @@ export async function POST(request: Request) {
       })
       .returning();
 
-    revalidateTag(CACHE_TAGS.rooms, { expire: 0 });
+    revalidateSiteCaches([CACHE_TAGS.rooms], ["/", "/stay", "/packages"]);
 
     return NextResponse.json({
       room: {

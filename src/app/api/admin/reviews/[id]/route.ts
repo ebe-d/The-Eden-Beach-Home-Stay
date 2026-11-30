@@ -1,11 +1,10 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureCmsTablesExist } from "@/db/auto-migrate";
 import { guestReviews, REVIEW_STATUSES, REVIEW_SOURCES } from "@/db/schema";
-import { parsePositiveIntId, requireAdminApi } from "@/lib/api-helpers";
+import { parsePositiveIntId, requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS } from "@/lib/data";
 
 const updateReviewSchema = z.object({
@@ -55,13 +54,14 @@ export async function PATCH(
   await ensureCmsTablesExist(db);
 
   try {
-    const updatePayload: Record<string, any> = {
-      ...parsed.data,
+    const { reviewDate, ...restData } = parsed.data;
+    const updatePayload: Partial<typeof guestReviews.$inferInsert> = {
+      ...restData,
       updatedAt: new Date(),
     };
 
-    if (parsed.data.reviewDate) {
-      const parsedDate = new Date(parsed.data.reviewDate);
+    if (reviewDate) {
+      const parsedDate = new Date(reviewDate);
       if (!Number.isNaN(parsedDate.getTime())) {
         updatePayload.reviewDate = parsedDate;
       }
@@ -78,11 +78,7 @@ export async function PATCH(
     }
 
     // Instantly invalidate public website cache so approved/unapproved reviews update live
-    try {
-      revalidateTag(CACHE_TAGS.reviews, { expire: 0 });
-    } catch {
-      // Graceful
-    }
+    revalidateSiteCaches([CACHE_TAGS.reviews], ["/"]);
 
     return NextResponse.json({
       ok: true,
@@ -104,9 +100,10 @@ export async function PATCH(
         updatedAt: updated.updatedAt.toISOString(),
       },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to update review.";
     return NextResponse.json(
-      { error: err?.message || "Failed to update review." },
+      { error: message },
       { status: 500 }
     );
   }
@@ -131,16 +128,13 @@ export async function DELETE(
   try {
     await db.delete(guestReviews).where(eq(guestReviews.id, reviewId));
 
-    try {
-      revalidateTag(CACHE_TAGS.reviews, { expire: 0 });
-    } catch {
-      // Graceful
-    }
+    revalidateSiteCaches([CACHE_TAGS.reviews], ["/"]);
 
     return NextResponse.json({ ok: true, id: reviewId });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Failed to delete review.";
     return NextResponse.json(
-      { error: err?.message || "Failed to delete review." },
+      { error: message },
       { status: 500 }
     );
   }

@@ -4,13 +4,9 @@ import { useRef, useState } from "react";
 import {
   Check,
   Copy,
-  ExternalLink,
-  Filter,
   Image as ImageIcon,
   Loader2,
   Pencil,
-  Plus,
-  Save,
   Star,
   Trash2,
   UploadCloud,
@@ -22,9 +18,11 @@ import { CoastalImage } from "@/components/CoastalImage";
 
 export function AdminMediaTab({
   initialItems,
+  onItemsChange,
   onFeedback,
 }: {
   initialItems: PublicMediaItem[];
+  onItemsChange?: (next: PublicMediaItem[]) => void;
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
   const [items, setItems] = useState<PublicMediaItem[]>(initialItems);
@@ -38,10 +36,17 @@ export function AdminMediaTab({
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  function commitItems(next: PublicMediaItem[]) {
+    setItems(next);
+    onItemsChange?.(next);
+  }
+
   const allCategories = [
     "All",
     ...GALLERY_CATEGORIES,
-    ...customCategories.filter((c) => !GALLERY_CATEGORIES.includes(c as any)),
+    ...customCategories.filter(
+      (c) => !(GALLERY_CATEGORIES as readonly string[]).includes(c)
+    ),
   ];
 
   const filteredItems = items.filter(
@@ -76,7 +81,7 @@ export function AdminMediaTab({
         return;
       }
 
-      setItems([...data.items, ...items]);
+      commitItems([...data.items, ...items]);
       setUploadProgress(100);
       onFeedback(`Successfully uploaded ${data.items.length} photo(s)!`);
     } catch {
@@ -106,7 +111,7 @@ export function AdminMediaTab({
         return;
       }
 
-      setItems(items.map((m) => (m.id === data.item.id ? data.item : m)));
+      commitItems(items.map((m) => (m.id === data.item.id ? data.item : m)));
       setEditingItem(null);
       onFeedback("Updated photo details.");
     } catch {
@@ -121,7 +126,7 @@ export function AdminMediaTab({
         onFeedback("Failed to delete photo.", true);
         return;
       }
-      setItems(items.filter((m) => m.id !== id));
+      commitItems(items.filter((m) => m.id !== id));
       setDeletingId(null);
       if (editingItem?.id === id) setEditingItem(null);
       onFeedback("Deleted photo.");
@@ -235,11 +240,10 @@ export function AdminMediaTab({
                 key={cat}
                 type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? "bg-[#C5A059] text-white shadow-sm font-bold"
-                    : "bg-eden-inset text-eden-ink hover:bg-eden-surface border border-eden-line/40"
-                }`}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${active
+                  ? "bg-[#C5A059] text-white shadow-sm font-bold"
+                  : "bg-eden-inset text-eden-ink hover:bg-eden-surface border border-eden-line/40"
+                  }`}
               >
                 {cat}
               </button>

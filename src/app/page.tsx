@@ -288,89 +288,100 @@ export default async function HomePage() {
               settings={settings}
               gallery={gallery}
               rooms={rooms}
+              pricing={pricing}
             />
           </ScrollReveal>
         </section>
       )}
 
       {/* 4. FACILITIES & AMENITIES */}
-      <section className="space-y-6">
-        <ScrollReveal>
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-canva-camel/20 pb-4">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-canva-camel block mb-1">
-                Thoughtful Amenities
-              </span>
-              <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-eden-ink">
-                Comforts Included With Every Stay
-              </h2>
+      {homepage?.sectionsVisibility.facilities !== false && (
+        <section className="space-y-6">
+          <ScrollReveal>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-canva-camel/20 pb-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-canva-camel block mb-1">
+                  Thoughtful Amenities
+                </span>
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-eden-ink">
+                  Comforts Included With Every Stay
+                </h2>
+              </div>
+              <Link
+                href="/stay"
+                className="text-xs font-bold uppercase tracking-widest text-canva-camel hover:underline inline-flex items-center gap-1.5"
+              >
+                <span>Full Stay Specifications</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <Link
-              href="/stay"
-              className="text-xs font-bold uppercase tracking-widest text-canva-camel hover:underline inline-flex items-center gap-1.5"
-            >
-              <span>Full Stay Specifications</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </ScrollReveal>
+          </ScrollReveal>
 
-        <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {settings.facilities
-            .filter((facility) => facility.isVisible !== false)
-            .map((facility) => (
-              <StaggerItem key={facility.id} className="h-full">
-                <div className="glass-card interactive-card group rounded-[26px] p-6 h-full flex flex-col justify-between border border-canva-camel/15 hover:border-canva-camel/40 transition-all duration-300">
-                  <div>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-canva-forest text-canva-camel border border-canva-camel/25 shadow-sm transition-transform duration-300 group-hover:scale-110">
-                      <FacilityIcon icon={facility.icon} />
+          <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {settings.facilities
+              .filter((facility) => facility.isVisible !== false)
+              .map((facility) => (
+                <StaggerItem key={facility.id} className="h-full">
+                  <div className="glass-card interactive-card group rounded-[26px] p-6 h-full flex flex-col justify-between border border-canva-camel/15 hover:border-canva-camel/40 transition-all duration-300">
+                    <div>
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-canva-forest text-canva-camel border border-canva-camel/25 shadow-sm transition-transform duration-300 group-hover:scale-110">
+                        <FacilityIcon icon={facility.icon} />
+                      </div>
+                      <h3 className="mt-4 font-serif text-lg sm:text-xl font-bold text-eden-ink">
+                        {facility.title}
+                      </h3>
+                      <p className="mt-2 text-xs sm:text-sm leading-relaxed text-eden-muted">
+                        {facility.description}
+                      </p>
                     </div>
-                    <h3 className="mt-4 font-serif text-lg sm:text-xl font-bold text-eden-ink">
-                      {facility.title}
-                    </h3>
-                    <p className="mt-2 text-xs sm:text-sm leading-relaxed text-eden-muted">
-                      {facility.description}
-                    </p>
                   </div>
-                </div>
-              </StaggerItem>
-            ))}
-        </StaggerContainer>
-      </section>
+                </StaggerItem>
+              ))}
+          </StaggerContainer>
+        </section>
+      )}
 
       {/* 5. GUEST EXPERIENCES (Matching Canva Section 7 'Make new memories with our bespoke experiences') */}
       {homepage?.sectionsVisibility.experiences !== false && (
         <ScrollReveal>
-          <GuestExperiencesSection experiences={homepage?.experiences} />
+          <GuestExperiencesSection
+            experiences={homepage?.experiences}
+            coverImageUrl={
+              homepage?.heroSlides?.[0]?.imageUrl ||
+              gallery.find((g) => g.category === "Nearby Coast")?.imageUrl
+            }
+          />
         </ScrollReveal>
       )}
 
       {/* 6. EDITORIAL PHOTO GALLERY PREVIEW */}
-      <section className="space-y-6">
-        <ScrollReveal>
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-canva-camel/20 pb-4">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-canva-camel block mb-1">
-                Visual Journey
-              </span>
-              <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-eden-ink">
-                Coastal Mood & Moments
-              </h2>
+      {homepage?.sectionsVisibility.gallery !== false && (
+        <section className="space-y-6">
+          <ScrollReveal>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-canva-camel/20 pb-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-canva-camel block mb-1">
+                  Visual Journey
+                </span>
+                <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-eden-ink">
+                  Coastal Mood & Moments
+                </h2>
+              </div>
+              <Link
+                href="/gallery"
+                className="canva-btn-camel py-2.5 px-5 text-xs w-full sm:w-auto text-center"
+              >
+                <span>View Full Gallery</span>
+                <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+              </Link>
             </div>
-            <Link
-              href="/gallery"
-              className="canva-btn-camel py-2.5 px-5 text-xs w-full sm:w-auto text-center"
-            >
-              <span>View Full Gallery</span>
-              <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
-            </Link>
-          </div>
-        </ScrollReveal>
+          </ScrollReveal>
 
-        <ScrollReveal delay={0.08}>
-          <GalleryGrid images={gallery} showFilters={false} limit={6} />
-        </ScrollReveal>
-      </section>
+          <ScrollReveal delay={0.08}>
+            <GalleryGrid images={gallery} showFilters={false} limit={6} />
+          </ScrollReveal>
+        </section>
+      )}
 
       {/* 7. GUEST REVIEWS & RATINGS */}
       <ScrollReveal>
@@ -477,71 +488,74 @@ export default async function HomePage() {
       </ScrollReveal>
 
       {/* 8. EXPLORE MURUDESHWAR & THE COAST TEASER */}
-      <ScrollReveal>
-        <div className="overflow-hidden rounded-[32px] border border-canva-camel/30 bg-canva-forest p-6 sm:p-10 lg:p-12 text-white shadow-2xl">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-canva-camel">
-                <Compass className="h-3.5 w-3.5" />
-                Regional Travel Guide
-              </span>
-              <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-medium tracking-tight text-white">
-                Explore the Coast: Bailur to Gokarna
-              </h2>
-              <p className="mt-2 max-w-2xl text-xs sm:text-sm text-[#F5F2EB]/80 leading-relaxed">
-                Use The Eden Beach Home Stay in Bailur as your tranquil coastal
-                base. Explore Tudalli Beach right outside, the Murudeshwar temple
-                promontory (~3.8 km north), offshore Netrani Island, backwaters,
-                and scenic bays.
-              </p>
+      {homepage?.sectionsVisibility.coast !== false && (
+        <ScrollReveal>
+          <div className="overflow-hidden rounded-[32px] border border-canva-camel/30 bg-canva-forest p-6 sm:p-10 lg:p-12 text-white shadow-2xl">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-6">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-canva-camel">
+                  <Compass className="h-3.5 w-3.5" />
+                  Regional Travel Guide
+                </span>
+                <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-medium tracking-tight text-white">
+                  Explore the Coast: Bailur to Gokarna
+                </h2>
+                <p className="mt-2 max-w-2xl text-xs sm:text-sm text-[#F5F2EB]/80 leading-relaxed">
+                  Use The Eden Beach Home Stay in Bailur as your tranquil coastal
+                  base. Explore Tudalli Beach right outside, the Murudeshwar temple
+                  promontory (~3.8 km north), offshore Netrani Island, backwaters,
+                  and scenic bays.
+                </p>
+              </div>
+              <Link
+                href="/explore-the-coast"
+                className="canva-btn-camel py-3 px-6 text-xs w-full sm:w-auto text-center"
+              >
+                <span>Open Coastal Travel Guide</span>
+                <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+              </Link>
             </div>
-            <Link
-              href="/explore-the-coast"
-              className="canva-btn-camel py-3 px-6 text-xs w-full sm:w-auto text-center"
-            >
-              <span>Open Coastal Travel Guide</span>
-              <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
-            </Link>
-          </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {COAST_DESTINATIONS.map((dest) => {
-              const sampleSpot = guides.find((g) => g.destination === dest);
-              return (
-                <Link
-                  key={dest}
-                  href={`/explore-the-coast#${dest.toLowerCase()}`}
-                  className="group relative overflow-hidden rounded-[22px] border border-white/15 bg-black/40 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl last:col-span-2 sm:last:col-span-1"
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden">
-                    <CoastalImage
-                      src={sampleSpot?.imageUrl || HERO_STOCK_IMAGE}
-                      alt={`${dest} coastal destination`}
-                      fill
-                      sizes="(max-width: 1024px) 50vw, 20vw"
-                      className="object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-                    <div className="absolute bottom-3 left-3 right-3 text-white">
-                      <div className="font-serif text-base sm:text-lg font-bold leading-tight">
-                        {dest === "Murdeshwar" ? "Murudeshwar & Bailur" : dest}
-                      </div>
-                      {sampleSpot && (
-                        <div className="truncate text-[10px] text-canva-camel font-semibold mt-0.5">
-                          {sampleSpot.spotName}
+            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {COAST_DESTINATIONS.map((dest) => {
+                const sampleSpot = guides.find((g) => g.destination === dest);
+                return (
+                  <Link
+                    key={dest}
+                    href={`/explore-the-coast#${dest.toLowerCase()}`}
+                    className="group relative overflow-hidden rounded-[22px] border border-white/15 bg-black/40 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl last:col-span-2 sm:last:col-span-1"
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden">
+                      <CoastalImage
+                        src={sampleSpot?.imageUrl || HERO_STOCK_IMAGE}
+                        alt={`${dest} coastal destination`}
+                        fill
+                        sizes="(max-width: 1024px) 50vw, 20vw"
+                        className="object-cover transition-transform duration-700 group-hover:scale-110"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                      <div className="absolute bottom-3 left-3 right-3 text-white">
+                        <div className="font-serif text-base sm:text-lg font-bold leading-tight">
+                          {dest === "Murdeshwar" ? "Murudeshwar & Bailur" : dest}
                         </div>
-                      )}
+                        {sampleSpot && (
+                          <div className="truncate text-[10px] text-canva-camel font-semibold mt-0.5">
+                            {sampleSpot.spotName}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </Link>
-              );
-            })}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </ScrollReveal>
+        </ScrollReveal>
+      )}
 
       {/* 9. DIRECT BOOKING ENQUIRY SECTION */}
-      <ScrollReveal className="scroll-mt-24" id="enquire">
+      {homepage?.sectionsVisibility.enquiry !== false && (
+        <ScrollReveal className="scroll-mt-24" id="enquire">
         <div className="overflow-hidden rounded-[32px] border border-canva-camel/25 glass-card p-6 sm:p-10 lg:p-14 shadow-2xl">
           <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5 flex flex-col justify-between">
@@ -607,6 +621,7 @@ export default async function HomePage() {
           </div>
         </div>
       </ScrollReveal>
+      )}
     </div>
   );
 }

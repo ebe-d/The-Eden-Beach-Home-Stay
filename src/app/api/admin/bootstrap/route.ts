@@ -1,4 +1,3 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -21,7 +20,7 @@ import {
   seoSettings,
   siteSettings,
 } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS } from "@/lib/data";
 
 export async function POST() {
@@ -61,7 +60,6 @@ export async function POST() {
       beveragesNote: DEFAULT_SITE_SETTINGS.beveragesNote,
     });
     initializedSettings = true;
-    revalidateTag(CACHE_TAGS.settings, { expire: 0 });
   }
 
   const existingHomepage = await db
@@ -85,7 +83,6 @@ export async function POST() {
       isPublished: true,
     });
     initializedHomepage = true;
-    revalidateTag(CACHE_TAGS.homepage, { expire: 0 });
   }
 
   const [{ value: roomCount }] = await db.select({ value: count() }).from(rooms);
@@ -108,7 +105,6 @@ export async function POST() {
       });
     }
     initializedRooms = true;
-    revalidateTag(CACHE_TAGS.rooms, { expire: 0 });
   }
 
   const existingAbout = await db
@@ -127,7 +123,6 @@ export async function POST() {
       highlightsJson: DEFAULT_ABOUT_CONTENT.highlights,
     });
     initializedAbout = true;
-    revalidateTag(CACHE_TAGS.about, { expire: 0 });
   }
 
   const existingSeo = await db
@@ -148,7 +143,6 @@ export async function POST() {
       canonicalUrl: DEFAULT_SEO_SETTINGS.canonicalUrl,
     });
     initializedSeo = true;
-    revalidateTag(CACHE_TAGS.seo, { expire: 0 });
   }
 
   const [{ value: galleryCount }] = await db
@@ -168,7 +162,6 @@ export async function POST() {
       }))
     );
     insertedGallery = DEFAULT_GALLERY_IMAGES.length;
-    revalidateTag(CACHE_TAGS.gallery, { expire: 0 });
   }
 
   const [{ value: guideCount }] = await db
@@ -189,7 +182,19 @@ export async function POST() {
       }))
     );
     insertedGuides = DEFAULT_COAST_GUIDES.length;
-    revalidateTag(CACHE_TAGS.coastGuides, { expire: 0 });
+  }
+
+  const changedTags: string[] = [];
+  if (initializedSettings) changedTags.push(CACHE_TAGS.settings);
+  if (initializedHomepage) changedTags.push(CACHE_TAGS.homepage);
+  if (initializedRooms) changedTags.push(CACHE_TAGS.rooms);
+  if (initializedAbout) changedTags.push(CACHE_TAGS.about);
+  if (initializedSeo) changedTags.push(CACHE_TAGS.seo);
+  if (insertedGallery > 0) changedTags.push(CACHE_TAGS.gallery);
+  if (insertedGuides > 0) changedTags.push(CACHE_TAGS.coastGuides);
+
+  if (changedTags.length > 0) {
+    revalidateSiteCaches(changedTags);
   }
 
   return NextResponse.json({

@@ -22,7 +22,7 @@ export function AdminAccountTab({
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
   const [currentPassword, setCurrentPassword] = useState("");
-  const [newUsername, setNewUsername] = useState("Tyson");
+  const [newUsername, setNewUsername] = useState(currentUsername || "owner");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -34,7 +34,6 @@ export function AdminAccountTab({
     msg: string;
   } | null>(null);
 
-  const passwordLengthOk = newPassword.length === 0 || newPassword.length >= 12;
   const passwordsMatch = newPassword === confirmPassword;
 
   async function handleSubmit(e: React.FormEvent) {
@@ -152,10 +151,10 @@ export function AdminAccountTab({
           </div>
           <div className="rounded-2xl bg-eden-inset p-3.5 border border-eden-line/50">
             <span className="text-[10px] uppercase font-bold text-eden-muted block">
-              Session Invalidation
+              Password Source
             </span>
-            <span className="font-semibold text-xs text-emerald-600 dark:text-emerald-400">
-              Instant on Password Change
+            <span className="font-semibold text-xs text-eden-ink">
+              AWS Secrets / Env Priority
             </span>
           </div>
           <div className="rounded-2xl bg-eden-inset p-3.5 border border-eden-line/50">
@@ -167,6 +166,10 @@ export function AdminAccountTab({
             </span>
           </div>
         </div>
+        <p className="mt-4 text-xs leading-relaxed text-eden-muted">
+          When <code className="rounded bg-eden-inset px-1 py-0.5 text-[11px]">ADMIN_PASSWORD</code> or{" "}
+          <code className="rounded bg-eden-inset px-1 py-0.5 text-[11px]">ADMIN_PASSWORD_HASH</code> is set in AWS Amplify Secrets / Environment Variables, that secret always takes priority over database passwords.
+        </p>
       </div>
 
       {/* Feedback Toast */}

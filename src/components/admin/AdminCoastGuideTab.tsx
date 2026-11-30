@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Loader2, MapPin, Pencil, Plus, Save, Trash2 } from "lucide-react";
-import type { PublicCoastGuideSpot } from "@/db/defaults";
+import type { PublicCoastGuideSpot, PublicMediaItem } from "@/db/defaults";
 import { COAST_DESTINATIONS, type CoastDestination } from "@/db/schema";
+import { AdminImageUploadPreview } from "./AdminImageUploadPreview";
 
 export function AdminCoastGuideTab({
   guides,
+  mediaItems = [],
+  onMediaUploaded,
   onChange,
   onFeedback,
 }: {
   guides: PublicCoastGuideSpot[];
+  mediaItems?: PublicMediaItem[];
+  onMediaUploaded?: (items: PublicMediaItem[]) => void;
   onChange: (next: PublicCoastGuideSpot[]) => void;
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
@@ -21,6 +26,7 @@ export function AdminCoastGuideTab({
   const [visitorNotes, setVisitorNotes] = useState("");
   const [mapUrl, setMapUrl] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [savedImageUrl, setSavedImageUrl] = useState("");
   const [sortOrder, setSortOrder] = useState(guides.length + 1);
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +38,7 @@ export function AdminCoastGuideTab({
     setVisitorNotes(spot.visitorNotes);
     setMapUrl(spot.mapUrl);
     setImageUrl(spot.imageUrl);
+    setSavedImageUrl(spot.imageUrl);
     setSortOrder(spot.sortOrder);
   }
 
@@ -42,6 +49,7 @@ export function AdminCoastGuideTab({
     setVisitorNotes("");
     setMapUrl("");
     setImageUrl("");
+    setSavedImageUrl("");
     setSortOrder(guides.length + 1);
   }
 
@@ -195,19 +203,26 @@ export function AdminCoastGuideTab({
               className="w-full rounded-2xl border border-eden-line bg-eden-input px-3.5 py-2 text-sm text-eden-ink"
             />
           </div>
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-eden-soft">
-              Image URL *
-            </label>
-            <input
-              type="url"
-              required
+          <div className="sm:col-span-2 lg:col-span-3">
+            <AdminImageUploadPreview
+              label="Destination Photograph"
               value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full rounded-2xl border border-eden-line bg-eden-input px-3.5 py-2 text-sm text-eden-ink"
+              savedValue={editingId ? savedImageUrl : undefined}
+              onChange={setImageUrl}
+              previewVariant="coast-card"
+              previewMeta={{
+                badge: destination,
+                title: spotName || "Coastal Destination Preview",
+                caption: shortDescription,
+              }}
+              mediaItems={mediaItems}
+              onMediaUploaded={onMediaUploaded}
+              onFeedback={onFeedback}
+              uploadCategory="CMS Asset"
+              required
             />
           </div>
-          <div>
+          <div className="sm:col-span-2 lg:col-span-3">
             <label className="mb-1 block text-xs font-semibold text-eden-soft">
               Google Maps URL *
             </label>

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Check,
@@ -111,9 +110,6 @@ export function TestimonialsPageClient({
   testimonials: PublicTestimonial[];
   defaultDiscountPercent: number;
 }) {
-  const searchParams = useSearchParams();
-  const claimFromUrl = searchParams.get("claim") || "";
-
   // Form states
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -139,7 +135,7 @@ export function TestimonialsPageClient({
   } | null>(null);
 
   // Claim / coupon status lookup states
-  const [claimTokenInput, setClaimTokenInput] = useState(claimFromUrl);
+  const [claimTokenInput, setClaimTokenInput] = useState("");
   const [claimLoading, setClaimLoading] = useState(false);
   const [claimResult, setClaimResult] = useState<ClaimStatusResult | null>(null);
   const [claimError, setClaimError] = useState<string | null>(null);
@@ -170,6 +166,10 @@ export function TestimonialsPageClient({
   }, []);
 
   useEffect(() => {
+    const claimFromUrl =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("claim") || ""
+        : "";
     const saved =
       claimFromUrl ||
       (typeof window !== "undefined" ? localStorage.getItem(STORAGE_CLAIM_KEY) || "" : "");
@@ -197,7 +197,7 @@ export function TestimonialsPageClient({
     return () => {
       cancelled = true;
     };
-  }, [claimFromUrl]);
+  }, []);
 
   function handleSelectImage(file: File | undefined) {
     if (!file) return;
@@ -469,19 +469,28 @@ export function TestimonialsPageClient({
 
       {/* 3. Public Approved Testimonials Wall */}
       <section className="space-y-6">
-        <div className="flex items-end justify-between border-b border-canva-camel/20 pb-4">
+        <div className="flex flex-col items-start sm:flex-row sm:items-end justify-between gap-4 border-b border-canva-camel/20 pb-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#C5A059] flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5" />
-              Confirmed Guest Videos & Photos
+              Confirmed Guest Videos &amp; Photos
             </span>
             <h2 className="font-serif text-2xl sm:text-4xl font-medium text-eden-ink mt-1">
               Verified Coastal Memories
             </h2>
           </div>
-          <span className="text-xs text-eden-muted font-semibold">
-            {testimonials.length} Verified {testimonials.length === 1 ? "Story" : "Stories"}
-          </span>
+          <div className="flex w-full sm:w-auto flex-wrap items-center justify-between sm:justify-end gap-2.5">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#C5A059]/35 bg-[#C5A059]/10 px-3 py-1.5 text-xs font-semibold text-eden-ink">
+              {testimonials.length} Verified {testimonials.length === 1 ? "Story" : "Stories"}
+            </span>
+            <a
+              href="#submit-testimonial"
+              className="canva-btn-camel py-2 px-4 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Video className="h-3.5 w-3.5" />
+              <span>Add Yours Too</span>
+            </a>
+          </div>
         </div>
 
         {testimonials.length === 0 ? (
@@ -493,83 +502,112 @@ export function TestimonialsPageClient({
             <p className="mt-2 text-sm text-eden-muted max-w-md mx-auto">
               Upload a short beach video or photo with a brief review below and unlock a {defaultDiscountPercent}% off coupon for your next visit!
             </p>
+            <div className="mt-5">
+              <a
+                href="#submit-testimonial"
+                className="canva-btn-camel py-2.5 px-6 text-xs inline-flex items-center gap-2"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Add Yours Too &bull; Earn {defaultDiscountPercent}% Off</span>
+              </a>
+            </div>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {testimonials.map((t) => (
-              <article
-                key={t.id}
-                className={`glass-card interactive-card rounded-[26px] overflow-hidden flex flex-col justify-between ${
-                  t.isFeatured ? "border-2 border-[#C5A059]/60" : "border border-[#C5A059]/20"
-                }`}
-              >
-                <div>
-                  {/* Video or Photo Media Block */}
-                  {t.videoUrl && (
-                    <div className="bg-black aspect-video w-full overflow-hidden">
-                      <video
-                        src={t.videoUrl}
-                        controls
-                        playsInline
-                        preload="metadata"
-                        poster={t.imageUrl || undefined}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  )}
-                  {t.imageUrl && (
-                    <div className="overflow-hidden bg-eden-inset aspect-[4/3] w-full">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={t.imageUrl}
-                        alt={`Stay memory shared by ${t.guestName}`}
-                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-                        loading="lazy"
-                      />
-                    </div>
-                  )}
-
-                  <div className="p-5 sm:p-6 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-0.5">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Star
-                            key={star}
-                            className={`h-3.5 w-3.5 ${
-                              star <= t.rating
-                                ? "fill-[#C5A059] text-[#C5A059]"
-                                : "text-eden-line"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      {t.isFeatured && (
-                        <span className="rounded-full bg-[#C5A059]/15 border border-[#C5A059]/35 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C5A059]">
-                          Featured Stay
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-start gap-2">
-                      <Quote className="h-4 w-4 text-[#C5A059]/50 shrink-0 mt-1" />
-                      <p className="text-sm text-eden-ink/90 leading-relaxed">
-                        {t.shortText}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-5 pb-5 sm:px-6 pt-3 border-t border-eden-line/40 flex items-center justify-between text-xs">
+          <div className="space-y-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {testimonials.map((t) => (
+                <article
+                  key={t.id}
+                  className={`glass-card interactive-card rounded-[26px] overflow-hidden flex flex-col justify-between ${
+                    t.isFeatured ? "border-2 border-[#C5A059]/60" : "border border-[#C5A059]/20"
+                  }`}
+                >
                   <div>
-                    <div className="font-bold text-eden-ink">{t.guestName}</div>
-                    <div className="text-eden-muted text-[11px]">{t.stayContext}</div>
+                    {/* Video or Photo Media Block */}
+                    {t.videoUrl && (
+                      <div className="bg-black aspect-video w-full overflow-hidden">
+                        <video
+                          src={t.videoUrl}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          poster={t.imageUrl || undefined}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    )}
+                    {t.imageUrl && (
+                      <div className="overflow-hidden bg-eden-inset aspect-[4/3] w-full">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={t.imageUrl}
+                          alt={`Stay memory shared by ${t.guestName}`}
+                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
+
+                    <div className="p-5 sm:p-6 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`h-3.5 w-3.5 ${
+                                star <= t.rating
+                                  ? "fill-[#C5A059] text-[#C5A059]"
+                                  : "text-eden-line"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        {t.isFeatured && (
+                          <span className="rounded-full bg-[#C5A059]/15 border border-[#C5A059]/35 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C5A059]">
+                            Featured Stay
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-start gap-2">
+                        <Quote className="h-4 w-4 text-[#C5A059]/50 shrink-0 mt-1" />
+                        <p className="text-sm text-eden-ink/90 leading-relaxed">
+                          {t.shortText}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                    Verified Guest
-                  </span>
-                </div>
-              </article>
-            ))}
+
+                  <div className="px-5 pb-5 sm:px-6 pt-3 border-t border-eden-line/40 flex items-center justify-between text-xs">
+                    <div>
+                      <div className="font-bold text-eden-ink">{t.guestName}</div>
+                      <div className="text-eden-muted text-[11px]">{t.stayContext}</div>
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      Verified Guest
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="glass-card rounded-[24px] p-5 sm:p-6 border border-[#C5A059]/30 bg-gradient-to-r from-[#C5A059]/10 via-transparent to-[#C5A059]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-serif text-xl sm:text-2xl font-bold text-eden-ink">
+                  Stayed at The Eden? Share your coastal memory too
+                </h3>
+                <p className="text-xs sm:text-sm text-eden-muted mt-0.5">
+                  Add your own photo or short video below and unlock a {defaultDiscountPercent}% off discount coupon once verified.
+                </p>
+              </div>
+              <a
+                href="#submit-testimonial"
+                className="canva-btn-camel py-3 px-6 text-xs shrink-0 inline-flex items-center justify-center gap-2"
+              >
+                <Video className="h-3.5 w-3.5" />
+                <span>Add Yours Too</span>
+              </a>
+            </div>
           </div>
         )}
       </section>

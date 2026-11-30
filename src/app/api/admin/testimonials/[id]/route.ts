@@ -1,11 +1,10 @@
-import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { and, eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { ensureCmsTablesExist } from "@/db/auto-migrate";
 import { coupons, guestTestimonials, TESTIMONIAL_STATUSES } from "@/db/schema";
-import { parsePositiveIntId, requireAdminApi } from "@/lib/api-helpers";
+import { parsePositiveIntId, requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS } from "@/lib/data";
 
 const updateTestimonialSchema = z.object({
@@ -98,11 +97,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Testimonial not found." }, { status: 404 });
     }
 
-    try {
-      revalidateTag(CACHE_TAGS.testimonials, { expire: 0 });
-    } catch {
-      // Graceful
-    }
+    revalidateSiteCaches([CACHE_TAGS.testimonials], ["/testimonials", "/"]);
 
     const { updated, couponRecord } = result;
     return NextResponse.json({
@@ -180,11 +175,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Testimonial not found." }, { status: 404 });
     }
 
-    try {
-      revalidateTag(CACHE_TAGS.testimonials, { expire: 0 });
-    } catch {
-      // Graceful
-    }
+    revalidateSiteCaches([CACHE_TAGS.testimonials], ["/testimonials", "/"]);
 
     return NextResponse.json({ ok: true, id: deleted.id });
   } catch {

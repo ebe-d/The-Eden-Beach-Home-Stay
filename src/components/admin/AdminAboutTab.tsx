@@ -3,17 +3,23 @@
 import { useState } from "react";
 import { Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import type { PublicAboutContent, PublicMediaItem } from "@/db/defaults";
+import { AdminImageUploadPreview } from "./AdminImageUploadPreview";
 
 export function AdminAboutTab({
   initialAbout,
   mediaItems,
+  onMediaUploaded,
+  onAboutSaved,
   onFeedback,
 }: {
   initialAbout: PublicAboutContent;
   mediaItems: PublicMediaItem[];
+  onMediaUploaded?: (items: PublicMediaItem[]) => void;
+  onAboutSaved?: (next: PublicAboutContent) => void;
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
   const [about, setAbout] = useState<PublicAboutContent>(initialAbout);
+  const [savedAbout, setSavedAbout] = useState<PublicAboutContent>(initialAbout);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -60,8 +66,10 @@ export function AdminAboutTab({
         return;
       }
       setAbout(data.about);
+      setSavedAbout(data.about);
+      onAboutSaved?.(data.about);
       setDirty(false);
-      onFeedback("About Us content updated persistently!");
+      onFeedback("About Us content updated and published live!");
     } catch {
       onFeedback("Network error.", true);
     } finally {
@@ -142,6 +150,57 @@ export function AdminAboutTab({
             className="w-full rounded-2xl border border-eden-line bg-eden-input px-4 py-2.5 text-sm text-eden-ink outline-none focus:border-[#C5A059]"
             placeholder="Located at the intersection of Bailur Beach Road, our homestay provides an intimate beachfront setting..."
           />
+        </div>
+
+        {/* About Showcase Photographs */}
+        <div className="pt-4 border-t border-eden-line/60 space-y-4">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-eden-ink">
+              About &amp; Homestay Showcase Photographs
+            </h3>
+            <p className="text-xs text-eden-muted mt-0.5">
+              Used in the Coastal Introduction showcase when Homepage Welcome photos are left blank. Upload to inspect placement before saving.
+            </p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AdminImageUploadPreview
+              label="Primary About Showcase Photo"
+              value={about.images?.[0] || ""}
+              savedValue={savedAbout.images?.[0] || ""}
+              onChange={(url) => {
+                const next = [...(about.images || [])];
+                next[0] = url;
+                updateField("images", next.filter(Boolean));
+              }}
+              previewVariant="about-card"
+              previewMeta={{
+                badge: "Bailur Coastal Heritage",
+                title: about.heading || "Welcome to The Eden",
+              }}
+              mediaItems={mediaItems}
+              onMediaUploaded={onMediaUploaded}
+              onFeedback={onFeedback}
+              uploadCategory="CMS Asset"
+            />
+            <AdminImageUploadPreview
+              label="Secondary Shoreline Showcase Photo"
+              value={about.images?.[1] || ""}
+              savedValue={savedAbout.images?.[1] || ""}
+              onChange={(url) => {
+                const next = [...(about.images || [])];
+                next[1] = url;
+                updateField("images", next.filter(Boolean));
+              }}
+              previewVariant="welcome-inset"
+              previewMeta={{
+                badge: "Christiankeri Shoreline",
+              }}
+              mediaItems={mediaItems}
+              onMediaUploaded={onMediaUploaded}
+              onFeedback={onFeedback}
+              uploadCategory="CMS Asset"
+            />
+          </div>
         </div>
 
         {/* Highlights List */}

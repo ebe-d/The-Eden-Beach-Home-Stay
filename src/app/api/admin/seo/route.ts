@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { ensureCmsTablesExist } from "@/db/auto-migrate";
 import { seoSettings } from "@/db/schema";
-import { requireAdminApi } from "@/lib/api-helpers";
+import { requireAdminApi, revalidateSiteCaches } from "@/lib/api-helpers";
 import { CACHE_TAGS, readSeoSettingsUncached } from "@/lib/data";
 
 export async function GET() {
@@ -47,7 +46,7 @@ export async function PUT(request: Request) {
       await db.update(seoSettings).set(values).where(eq(seoSettings.id, 1));
     }
 
-    revalidateTag(CACHE_TAGS.seo, { expire: 0 });
+    revalidateSiteCaches([CACHE_TAGS.seo], ["/"]);
     const updated = await readSeoSettingsUncached();
 
     return NextResponse.json({ success: true, seo: updated });

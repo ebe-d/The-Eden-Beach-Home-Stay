@@ -60,19 +60,24 @@ export function GuestReviewsSection({
     window.addEventListener("senjaWidgetLoaded", onSenjaLoaded);
 
     // Check if Senja already stored widget details on window
-    const win = window as unknown as {
-      senjaWidgets?: Array<{ id: string; reviews?: unknown[] }>;
-    };
-    if (win.senjaWidgets && Array.isArray(win.senjaWidgets)) {
-      const matched = win.senjaWidgets.find(
-        (w) => w.id === "982fa06a-033f-4abb-8a93-8a3cf1313874"
-      );
-      if (matched && Array.isArray(matched.reviews)) {
-        setSenjaReviewsCount(matched.reviews.length);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const win = window as unknown as {
+        senjaWidgets?: Array<{ id: string; reviews?: unknown[] }>;
+      };
+      if (win.senjaWidgets && Array.isArray(win.senjaWidgets)) {
+        const matched = win.senjaWidgets.find(
+          (w) => w.id === "982fa06a-033f-4abb-8a93-8a3cf1313874"
+        );
+        if (matched && Array.isArray(matched.reviews)) {
+          setSenjaReviewsCount(matched.reviews.length);
+        }
       }
-    }
+    });
 
     return () => {
+      cancelled = true;
       window.removeEventListener("senjaWidgetLoaded", onSenjaLoaded);
     };
   }, []);
@@ -233,10 +238,13 @@ export function GuestReviewsSection({
         strategy="afterInteractive"
       />
 
-      {/* Official Senja Testimonials Embed */}
+      {/* Official Senja Testimonials Embed (kept visually hidden when 0 items so no white placeholder bar appears) */}
       <div
+        aria-hidden={senjaReviewsCount === 0}
         className={`w-full transition-opacity duration-300 ${
-          senjaReviewsCount > 0 ? "block mb-8" : ""
+          senjaReviewsCount > 0
+            ? "block mb-8 opacity-100"
+            : "h-0 overflow-hidden opacity-0 pointer-events-none"
         }`}
       >
         <div

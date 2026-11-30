@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, Compass, Waves } from "lucide-react";
+import { Waves } from "lucide-react";
 import type { ExperienceItem } from "@/db/schema";
 import { CoastalImage } from "./CoastalImage";
 
@@ -39,24 +39,29 @@ const DEFAULT_EXPERIENCES_LIST = [
 
 export function GuestExperiencesSection({
   experiences,
+  coverImageUrl,
 }: {
   experiences?: ExperienceItem[];
+  coverImageUrl?: string;
 }) {
   const displayItems =
     Array.isArray(experiences) && experiences.length > 0
       ? experiences.map((exp) => ({
-          num: exp.number,
-          title: exp.title,
-          desc: exp.description,
-        }))
+        num: exp.number,
+        title: exp.title,
+        desc: exp.description,
+      }))
       : DEFAULT_EXPERIENCES_LIST;
+  const featurePhoto =
+    coverImageUrl ||
+    "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80";
   return (
     <section className="overflow-hidden rounded-[32px] border border-[#C5A059]/30 shadow-2xl">
       <div className="grid lg:grid-cols-12 items-stretch">
         {/* Left Column: High-Atmosphere Editorial Photo */}
         <div className="relative min-h-[380px] sm:min-h-[460px] lg:col-span-5 overflow-hidden bg-[#070D18]">
           <CoastalImage
-            src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=80"
+            src={featurePhoto}
             alt="Scuba diving and coastal exploration near Murudeshwar"
             fill
             sizes="(max-width: 1024px) 100vw, 42vw"
