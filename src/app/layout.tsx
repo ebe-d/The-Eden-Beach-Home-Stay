@@ -116,7 +116,10 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-eden-bg font-sans text-eden-ink">
-        <FestivalDecorations decorations={activeTheme.decorations as any} />
+        <FestivalDecorations
+          decorations={activeTheme.decorations as any}
+          primaryColor={activeTheme.colors?.primary}
+        />
         <EnquiryProvider
           whatsappNumber={settings.whatsappNumber}
           bookingDisclaimer={settings.bookingDisclaimer}

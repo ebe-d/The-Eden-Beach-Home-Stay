@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import {
   createSessionToken,
   hashPasswordScrypt,
@@ -8,7 +9,13 @@ import {
   verifyPasswordScrypt,
   verifySessionToken,
 } from "../lib/auth";
+import { generateCouponCodeCandidate, normalizeCouponCode } from "../lib/coupons";
 import { serializeEnquiriesCsv } from "../lib/csv";
+import { calculateStayPricing } from "../lib/pricing";
+import {
+  verifyPaymentLinkCallbackSignature,
+  verifyRazorpayWebhookSignature,
+} from "../lib/razorpay";
 import {
   enquiryCreateSchema,
   getTodayIsoDate,
@@ -150,6 +157,130 @@ function run() {
   assert.ok(csv.includes("'=CMD('calc')"));
   assert.ok(csv.includes("'+916363084245"));
   assert.ok(csv.includes('"Line 1, ""quoted"""'));
+
+  // 7. Pricing rules & coupon math
+  const oneAdultNoFood = calculateStayPricing({
+    checkIn: "2026-12-10",
+    checkOut: "2026-12-12",
+    adults: 1,
+    children5To10: 0,
+    childrenUnder5: 0,
+    includeUnder5Food: true,
+    packageType: "Room Only",
+  });
+  assert.equal(oneAdultNoFood.nights, 2);
+  assert.equal(oneAdultNoFood.baseSubtotalInr, 4000);
+
+  const oneAdultFood = calculateStayPricing({
+    checkIn: "2026-12-10",
+    checkOut: "2026-12-11",
+    adults: 1,
+    children5To10: 0,
+    childrenUnder5: 0,
+    includeUnder5Food: true,
+    packageType: "Breakfast + Dinner",
+  });
+  assert.equal(oneAdultFood.baseSubtotalInr, 2500);
+
+  const familyStayWithCoupon = calculateStayPricing(
+    {
+      checkIn: "2026-12-10",
+      checkOut: "2026-12-12",
+      adults: 2,
+      children5To10: 1,
+      childrenUnder5: 1,
+      includeUnder5Food: true,
+      packageType: "Breakfast + Lunch",
+    },
+    undefined,
+    { code: "10JDSKS", discountType: "percent", discountValue: 10 }
+  );
+  // 2 adults with food (3000) + 1 child 5-10 with food (500) + 1 child <5 default food (300) = 3800/night * 2 = 7600
+  assert.equal(familyStayWithCoupon.nightlyTotal, 3800);
+  assert.equal(familyStayWithCoupon.baseSubtotalInr, 7600);
+  assert.equal(familyStayWithCoupon.discountInr, 760);
+  assert.equal(familyStayWithCoupon.finalAmountInr, 6840);
+  assert.equal(familyStayWithCoupon.finalAmountPaise, 684000);
+
+  // Under 5 room-only is free
+  const under5NoFood = calculateStayPricing({
+    checkIn: "2026-12-10",
+    checkOut: "2026-12-11",
+    adults: 2,
+    children5To10: 1,
+    childrenUnder5: 1,
+    includeUnder5Food: true,
+    packageType: "Room Only",
+  });
+  assert.equal(under5NoFood.nightlyTotal, 2800); // 2500 + 300 + 0
+
+  // 3 adults rejected (max 2 adults online)
+  assert.throws(() =>
+    calculateStayPricing({
+      checkIn: "2026-12-10",
+      checkOut: "2026-12-11",
+      adults: 3,
+      children5To10: 0,
+      childrenUnder5: 0,
+      includeUnder5Food: false,
+      packageType: "Room Only",
+    })
+  );
+
+  // 8. Coupon formatting & normalization
+  const code = generateCouponCodeCandidate("10", 5);
+  assert.match(code, /^10[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{5}$/);
+  assert.equal(normalizeCouponCode("  10jdSks "), "10JDSKS");
+
+  // 9. Razorpay HMAC signature verification (positive & tampered rejection)
+  const origRzpId = process.env.RAZORPAY_KEY_ID;
+  const origRzpSecret = process.env.RAZORPAY_KEY_SECRET;
+  const origWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  try {
+    process.env.RAZORPAY_KEY_ID = "rzp_test_key";
+    process.env.RAZORPAY_KEY_SECRET = "rzp_test_secret_12345";
+    process.env.RAZORPAY_WEBHOOK_SECRET = "rzp_webhook_secret_12345";
+
+    const sigPayload = "plink_123|EDEN-20261129-AAAA|paid|pay_999";
+    const validSig = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(sigPayload)
+      .digest("hex");
+
+    assert.equal(
+      verifyPaymentLinkCallbackSignature({
+        razorpay_payment_link_id: "plink_123",
+        razorpay_payment_link_reference_id: "EDEN-20261129-AAAA",
+        razorpay_payment_link_status: "paid",
+        razorpay_payment_id: "pay_999",
+        razorpay_signature: validSig,
+      }),
+      true
+    );
+
+    assert.equal(
+      verifyPaymentLinkCallbackSignature({
+        razorpay_payment_link_id: "plink_123",
+        razorpay_payment_link_reference_id: "EDEN-20261129-AAAA",
+        razorpay_payment_link_status: "paid",
+        razorpay_payment_id: "pay_999",
+        razorpay_signature: validSig.replace(/^./, validSig[0] === "a" ? "b" : "a"),
+      }),
+      false
+    );
+
+    const whBody = JSON.stringify({ event: "payment_link.paid" });
+    const whSig = crypto
+      .createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET)
+      .update(whBody)
+      .digest("hex");
+    assert.equal(verifyRazorpayWebhookSignature(whBody, whSig), true);
+    assert.equal(verifyRazorpayWebhookSignature(whBody, "invalid"), false);
+  } finally {
+    process.env.RAZORPAY_KEY_ID = origRzpId;
+    process.env.RAZORPAY_KEY_SECRET = origRzpSecret;
+    process.env.RAZORPAY_WEBHOOK_SECRET = origWebhookSecret;
+  }
 
   console.log("All core domain, security, WhatsApp, validation, and CSV checks passed.");
 }

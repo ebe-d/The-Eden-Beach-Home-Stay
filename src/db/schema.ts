@@ -376,3 +376,118 @@ export const themeSettings = pgTable("theme_settings", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const pricingSettings = pgTable("pricing_settings", {
+  id: integer("id").primaryKey().default(1),
+  oneAdultRoomOnly: integer("one_adult_room_only").notNull().default(2000),
+  oneAdultWithFood: integer("one_adult_with_food").notNull().default(2500),
+  twoAdultsRoomOnly: integer("two_adults_room_only").notNull().default(2500),
+  twoAdultsWithFood: integer("two_adults_with_food").notNull().default(3000),
+  child5To10RoomOnly: integer("child_5_to_10_room_only").notNull().default(300),
+  child5To10WithFood: integer("child_5_to_10_with_food").notNull().default(500),
+  childUnder5RoomOnly: integer("child_under_5_room_only").notNull().default(0),
+  childUnder5DefaultFood: integer("child_under_5_default_food").notNull().default(300),
+  maxAdults: integer("max_adults").notNull().default(2),
+  maxTotalGuests: integer("max_total_guests").notNull().default(4),
+  defaultTestimonialDiscountPercent: integer("default_testimonial_discount_percent")
+    .notNull()
+    .default(10),
+  foodPolicyNote: text("food_policy_note")
+    .notNull()
+    .default("Food = Breakfast + 1 meal (choice of Lunch or Dinner). Additional meals will be charged accordingly."),
+  under5PolicyNote: text("under_5_policy_note")
+    .notNull()
+    .default(
+      "Children below 5 years stay at no charge; default kid food is ₹300/night when dining with food. Any additional meal needs must be informed 1 day prior and extra charges discussed directly with the owner."
+    ),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const TESTIMONIAL_STATUSES = ["pending", "approved", "rejected"] as const;
+export type TestimonialStatus = (typeof TESTIMONIAL_STATUSES)[number];
+
+export const COUPON_DISCOUNT_TYPES = ["percent", "flat"] as const;
+export type CouponDiscountType = (typeof COUPON_DISCOUNT_TYPES)[number];
+
+export const COUPON_SOURCES = ["testimonial", "admin"] as const;
+export type CouponSource = (typeof COUPON_SOURCES)[number];
+
+export const BOOKING_PAYMENT_STATUSES = [
+  "created",
+  "paid",
+  "failed",
+  "expired",
+  "cancelled",
+] as const;
+export type BookingPaymentStatus = (typeof BOOKING_PAYMENT_STATUSES)[number];
+
+export const coupons = pgTable("coupons", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  discountType: text("discount_type").notNull().default("percent"),
+  discountValue: integer("discount_value").notNull().default(10),
+  maxUses: integer("max_uses").notNull().default(1),
+  usedCount: integer("used_count").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(false),
+  expiresAt: timestamp("expires_at"),
+  source: text("source").notNull().default("admin"),
+  testimonialId: integer("testimonial_id"),
+  assignedGuestName: text("assigned_guest_name").notNull().default(""),
+  assignedGuestPhone: text("assigned_guest_phone").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const guestTestimonials = pgTable("guest_testimonials", {
+  id: serial("id").primaryKey(),
+  guestName: text("guest_name").notNull(),
+  guestPhone: text("guest_phone").notNull().default(""),
+  guestEmail: text("guest_email").notNull().default(""),
+  stayContext: text("stay_context").notNull().default("Coastal Beachfront Stay"),
+  rating: integer("rating").notNull().default(5),
+  shortText: text("short_text").notNull(),
+  imageUrl: text("image_url").notNull().default(""),
+  imagePublicId: text("image_public_id").notNull().default(""),
+  videoUrl: text("video_url").notNull().default(""),
+  videoPublicId: text("video_public_id").notNull().default(""),
+  status: text("status").notNull().default("pending"),
+  isFeatured: boolean("is_featured").notNull().default(false),
+  claimToken: text("claim_token").notNull().unique(),
+  couponId: integer("coupon_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const bookings = pgTable("bookings", {
+  id: serial("id").primaryKey(),
+  bookingRef: text("booking_ref").notNull().unique(),
+  guestName: text("guest_name").notNull(),
+  guestPhone: text("guest_phone").notNull(),
+  guestEmail: text("guest_email").notNull().default(""),
+  specialRequests: text("special_requests").notNull().default(""),
+  checkIn: text("check_in").notNull(),
+  checkOut: text("check_out").notNull(),
+  nights: integer("nights").notNull(),
+  adults: integer("adults").notNull().default(2),
+  children5To10: integer("children_5_to_10").notNull().default(0),
+  childrenUnder5: integer("children_under_5").notNull().default(0),
+  includeUnder5Food: boolean("include_under_5_food").notNull().default(true),
+  packageType: text("package_type").notNull(),
+  baseSubtotalInr: integer("base_subtotal_inr").notNull(),
+  discountInr: integer("discount_inr").notNull().default(0),
+  finalAmountInr: integer("final_amount_inr").notNull(),
+  finalAmountPaise: integer("final_amount_paise").notNull(),
+  couponId: integer("coupon_id"),
+  couponCode: text("coupon_code").notNull().default(""),
+  razorpayPaymentLinkId: text("razorpay_payment_link_id").notNull().default(""),
+  razorpayPaymentLinkUrl: text("razorpay_payment_link_url").notNull().default(""),
+  razorpayPaymentId: text("razorpay_payment_id").notNull().default(""),
+  razorpaySignature: text("razorpay_signature").notNull().default(""),
+  paymentStatus: text("payment_status").notNull().default("created"),
+  availabilityBlockId: integer("availability_block_id"),
+  expiresAt: timestamp("expires_at").notNull(),
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+

@@ -320,3 +320,181 @@ export const themeSettingsUpdateSchema = z.object({
   returnToThemeId: z.string().trim().min(1).max(60).default("default"),
 });
 
+export const pricingSettingsUpdateSchema = z.object({
+  oneAdultRoomOnly: z.coerce.number().int().min(100).max(100000),
+  oneAdultWithFood: z.coerce.number().int().min(100).max(100000),
+  twoAdultsRoomOnly: z.coerce.number().int().min(100).max(100000),
+  twoAdultsWithFood: z.coerce.number().int().min(100).max(100000),
+  child5To10RoomOnly: z.coerce.number().int().min(0).max(50000),
+  child5To10WithFood: z.coerce.number().int().min(0).max(50000),
+  childUnder5RoomOnly: z.coerce.number().int().min(0).max(50000),
+  childUnder5DefaultFood: z.coerce.number().int().min(0).max(50000),
+  maxAdults: z.coerce.number().int().min(1).max(4).default(2),
+  maxTotalGuests: z.coerce.number().int().min(1).max(8).default(4),
+  defaultTestimonialDiscountPercent: z.coerce.number().int().min(1).max(50).default(10),
+  foodPolicyNote: z.string().trim().min(5).max(500),
+  under5PolicyNote: z.string().trim().min(5).max(700),
+});
+
+export const testimonialCreateSchema = z
+  .object({
+    guestName: z
+      .string()
+      .trim()
+      .min(2, "Please enter your name (at least 2 characters).")
+      .max(60, "Name cannot exceed 60 characters."),
+    guestPhone: z
+      .string()
+      .trim()
+      .refine(
+        (val) => {
+          const digits = val.replace(/[^\d]/g, "");
+          return digits.length >= 7 && digits.length <= 15;
+        },
+        { message: "Enter a valid phone/WhatsApp number (7–15 digits) so we can send your coupon." }
+      ),
+    guestEmail: z
+      .string()
+      .trim()
+      .max(150)
+      .optional()
+      .default("")
+      .refine((val) => val === "" || z.string().email().safeParse(val).success, {
+        message: "Please enter a valid email address or leave blank.",
+      }),
+    stayContext: z.string().trim().max(100).optional().default("Coastal Beachfront Stay"),
+    rating: z.coerce.number().int().min(1).max(5).default(5),
+    shortText: z
+      .string()
+      .trim()
+      .min(10, "Please share a short testimonial (at least 10 characters).")
+      .max(500, "Short testimonial must be under 500 characters."),
+    imageUrl: z.string().trim().max(600).optional().default(""),
+    imagePublicId: z.string().trim().max(300).optional().default(""),
+    videoUrl: z.string().trim().max(600).optional().default(""),
+    videoPublicId: z.string().trim().max(300).optional().default(""),
+    hp: z.string().optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.imageUrl && !data.videoUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["imageUrl"],
+        message: "Please upload at least one photo or short video with your testimonial.",
+      });
+    }
+  });
+
+export const adminCouponCreateSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .max(32)
+      .optional()
+      .default("")
+      .refine(
+        (val) => val === "" || /^[a-zA-Z0-9_-]{4,32}$/.test(val.trim()),
+        { message: "Coupon code must be 4–32 letters, numbers, dashes, or underscores." }
+      ),
+    discountType: z.enum(["percent", "flat"]).default("percent"),
+    discountValue: z.coerce.number().int().min(1, "Discount must be at least 1."),
+    maxUses: z.coerce.number().int().min(1, "Max uses must be at least 1.").max(10000).default(1),
+    isActive: z.boolean().default(true),
+    expiresAt: z.string().trim().nullable().optional(),
+    assignedGuestName: z.string().trim().max(100).optional().default(""),
+    assignedGuestPhone: z.string().trim().max(30).optional().default(""),
+    notes: z.string().trim().max(500).optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountType === "percent" && data.discountValue > 90) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountValue"],
+        message: "Percentage discount cannot exceed 90%.",
+      });
+    }
+  });
+
+export const adminCouponUpdateSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9_-]{4,32}$/, "Coupon code must be 4–32 alphanumeric characters.")
+      .optional(),
+    discountType: z.enum(["percent", "flat"]).optional(),
+    discountValue: z.coerce.number().int().min(1).optional(),
+    maxUses: z.coerce.number().int().min(1).max(10000).optional(),
+    isActive: z.boolean().optional(),
+    expiresAt: z.string().trim().nullable().optional(),
+    assignedGuestName: z.string().trim().max(100).optional(),
+    assignedGuestPhone: z.string().trim().max(30).optional(),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountType === "percent" && data.discountValue && data.discountValue > 90) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["discountValue"],
+        message: "Percentage discount cannot exceed 90%.",
+      });
+    }
+  });
+
+export const bookingCheckoutSchema = z
+  .object({
+    guestName: z
+      .string()
+      .trim()
+      .min(2, "Please enter your full name (at least 2 characters).")
+      .max(100),
+    guestPhone: z
+      .string()
+      .trim()
+      .refine(
+        (val) => {
+          const digits = val.replace(/[^\d]/g, "");
+          return digits.length >= 7 && digits.length <= 15;
+        },
+        { message: "Please enter a valid 7–15 digit phone number." }
+      ),
+    guestEmail: z
+      .string()
+      .trim()
+      .max(150)
+      .optional()
+      .default("")
+      .refine((val) => val === "" || z.string().email().safeParse(val).success, {
+        message: "Please enter a valid email address or leave blank.",
+      }),
+    checkIn: z.string().regex(ISO_DATE_RE, "Select a valid check-in date."),
+    checkOut: z.string().regex(ISO_DATE_RE, "Select a valid check-out date."),
+    adults: z.coerce.number().int().min(1).max(4).default(2),
+    children5To10: z.coerce.number().int().min(0).max(3).default(0),
+    childrenUnder5: z.coerce.number().int().min(0).max(3).default(0),
+    includeUnder5Food: z.boolean().default(true),
+    packageType: z.enum(PACKAGE_OPTIONS, {
+      message: "Please select a valid stay package.",
+    }),
+    couponCode: z.string().trim().max(32).optional().default(""),
+    specialRequests: z.string().trim().max(1000).optional().default(""),
+  })
+  .superRefine((data, ctx) => {
+    const today = getTodayIsoDate();
+    if (data.checkIn < today) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["checkIn"],
+        message: "Check-in date cannot be in the past.",
+      });
+    }
+    if (data.checkOut <= data.checkIn) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["checkOut"],
+        message: "Check-out date must be after check-in date.",
+      });
+    }
+  });
+

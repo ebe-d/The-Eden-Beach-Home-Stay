@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import type { ThemeDecorations } from "@/db/schema";
+import { isLightHexColor } from "@/lib/theme-utils";
 import { ChristmasWinterWonderland } from "./ChristmasWinterWonderland";
 
 export function FestivalDecorations({
   decorations,
+  primaryColor,
 }: {
   decorations?: ThemeDecorations;
+  primaryColor?: string;
 }) {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
@@ -17,17 +20,30 @@ export function FestivalDecorations({
   }
 
   const { type, subtleBanner, festiveGreeting } = decorations;
+  const isLightPrimary = isLightHexColor(primaryColor);
 
   return (
     <>
-      {/* 1. Optional Subtle Festive Banner */}
+      {/* 1. Optional Subtle Festive Banner (uses primary directly so light secondary colors cannot wash out text) */}
       {subtleBanner && festiveGreeting && !bannerDismissed && (
         <aside
           aria-label="Festive Announcement"
-          className="relative z-40 bg-gradient-to-r from-canva-forest via-canva-olive to-canva-forest text-[#FAF7F2] py-2 px-4 text-center border-b border-canva-camel/30 shadow-sm"
+          className={`relative z-40 py-2 px-4 text-center border-b border-canva-camel/40 shadow-sm bg-canva-forest ${
+            isLightPrimary
+              ? "text-[#0B1320] dark:text-[#FAF7F2]"
+              : "text-[#FAF7F2]"
+          }`}
+          style={
+            isLightPrimary
+              ? undefined
+              : {
+                  backgroundImage:
+                    "linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(0, 0, 0, 0.22) 100%)",
+                }
+          }
         >
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 text-xs sm:text-sm">
-            <div className="flex-1 text-center font-serif tracking-wide text-canva-camel">
+            <div className="flex-1 text-center font-serif tracking-wide">
               <span className="mr-2 inline-block font-sans text-xs">
                 {type === "diwali-diyas" && "🪔"}
                 {type === "christmas-pine" && "❄️"}
@@ -37,14 +53,24 @@ export function FestivalDecorations({
                 {type === "monsoon-raindrops" && "🌧️"}
                 {type === "winter-warmth" && "🕯️"}
               </span>
-              <span className="font-medium text-[#FAF7F2]">
+              <span
+                className={`font-semibold ${
+                  isLightPrimary
+                    ? "dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]"
+                    : "drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]"
+                }`}
+              >
                 {festiveGreeting}
               </span>
             </div>
             <button
               type="button"
               onClick={() => setBannerDismissed(true)}
-              className="text-[#FAF7F2]/60 hover:text-white p-1 rounded-full transition"
+              className={`p-1 rounded-full transition ${
+                isLightPrimary
+                  ? "text-[#0B1320]/70 hover:text-[#0B1320] hover:bg-black/10 dark:text-[#FAF7F2]/80 dark:hover:text-white dark:hover:bg-white/10"
+                  : "text-[#FAF7F2]/80 hover:text-white hover:bg-white/10"
+              }`}
               aria-label="Dismiss banner"
             >
               <X className="h-3.5 w-3.5" />

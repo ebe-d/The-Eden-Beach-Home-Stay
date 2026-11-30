@@ -20,7 +20,29 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/gif",
 ]);
 
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+const ALLOWED_VIDEO_MIME_TYPES = new Set([
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+]);
+
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB images
+const MAX_TESTIMONIAL_IMAGE_BYTES = 8 * 1024 * 1024; // 8MB guest image
+const MAX_TESTIMONIAL_VIDEO_BYTES = 35 * 1024 * 1024; // 35MB guest video
+const TESTIMONIAL_FOLDER = "the_eden_testimonials";
+
+export type TestimonialResourceType = "image" | "video";
+
+export type CloudinarySignedTicket = {
+  mode: "cloudinary";
+  cloudName: string;
+  apiKey: string;
+  timestamp: string;
+  signature: string;
+  folder: string;
+  allowedFormats: string;
+  resourceType: TestimonialResourceType;
+};
 
 export function isCloudinaryConfigured(): boolean {
   if (process.env.CLOUDINARY_URL && process.env.CLOUDINARY_URL.trim().length > 0) {
@@ -158,4 +180,128 @@ export async function saveUploadedFile(file: File): Promise<UploadResult> {
     mimeType: file.type,
     originalName: file.name,
   };
+}
+
+export function validateTestimonialMediaSpec(
+  mimeType: string,
+  fileSize: number
+): TestimonialResourceType {
+  const lower = mimeType.toLowerCase();
+  if (ALLOWED_MIME_TYPES.has(lower)) {
+    if (fileSize <= 0 || fileSize > MAX_TESTIMONIAL_IMAGE_BYTES) {
+      throw new Error(
+        `Testimonial photos must be under 8 MB (received ${(fileSize / (1024 * 1024)).toFixed(1)} MB).`
+      );
+    }
+    return "image";
+  }
+
+  if (ALLOWED_VIDEO_MIME_TYPES.has(lower)) {
+    if (fileSize <= 0 || fileSize > MAX_TESTIMONIAL_VIDEO_BYTES) {
+      throw new Error(
+        `Testimonial videos must be under 35 MB (received ${(fileSize / (1024 * 1024)).toFixed(1)} MB).`
+      );
+    }
+    return "video";
+  }
+
+  throw new Error(
+    "Unsupported media format. Upload a JPEG/PNG/WebP photo or MP4/WebM/MOV short video."
+  );
+}
+
+/**
+ * Generates a short-lived Cloudinary upload signature so browsers upload large guest videos
+ * directly to Cloudinary without exceeding AWS Lambda's payload limits.
+ */
+export function createCloudinaryTestimonialSignature(
+  resourceType: TestimonialResourceType
+): CloudinarySignedTicket | null {
+  const cfg = parseCloudinaryConfig();
+  if (!cfg) return null;
+
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const allowedFormats =
+    resourceType === "video" ? "mp4,webm,mov" : "jpg,jpeg,png,webp,avif";
+
+  // Parameters signed MUST be sorted alphabetically per Cloudinary spec
+  const paramsToSign = `allowed_formats=${allowedFormats}&folder=${TESTIMONIAL_FOLDER}&timestamp=${timestamp}`;
+  const signature = crypto
+    .createHash("sha1")
+    .update(paramsToSign + cfg.apiSecret)
+    .digest("hex");
+
+  return {
+    mode: "cloudinary",
+    cloudName: cfg.cloudName,
+    apiKey: cfg.apiKey,
+    timestamp,
+    signature,
+    folder: TESTIMONIAL_FOLDER,
+    allowedFormats,
+    resourceType,
+  };
+}
+
+/**
+ * Local dev/server fallback when Cloudinary env vars are not set.
+ */
+export async function saveTestimonialMediaLocally(file: File): Promise<UploadResult> {
+  const resourceType = validateTestimonialMediaSpec(file.type, file.size);
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  const uploadsDir = path.join(process.cwd(), "public", "uploads", "testimonials");
+  await fs.mkdir(uploadsDir, { recursive: true });
+
+  const defaultExt = resourceType === "video" ? ".mp4" : ".jpg";
+  const rawExt = path.extname(file.name).toLowerCase();
+  const allowedExts =
+    resourceType === "video"
+      ? new Set([".mp4", ".webm", ".mov"])
+      : new Set([".jpg", ".jpeg", ".png", ".webp", ".avif"]);
+  const cleanExt = allowedExts.has(rawExt) ? rawExt : defaultExt;
+
+  const hash = crypto.randomBytes(10).toString("hex");
+  const fileName = `testimonial-${Date.now()}-${hash}${cleanExt}`;
+  const filePath = path.join(uploadsDir, fileName);
+
+  await fs.writeFile(filePath, buffer);
+
+  return {
+    url: `/uploads/testimonials/${fileName}`,
+    storageType: "local",
+    publicId: fileName,
+    fileSize: file.size,
+    mimeType: file.type,
+    originalName: file.name,
+  };
+}
+
+/**
+ * Prevents spoofed/SSRF external URLs on testimonial submissions by accepting only
+ * uploads hosted in this app's Cloudinary cloud or local testimonials upload directory.
+ */
+export function isTrustedTestimonialMediaUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+
+  if (trimmed.startsWith("/uploads/testimonials/") && !trimmed.includes("..")) {
+    return /^\/uploads\/testimonials\/[a-zA-Z0-9._-]+$/.test(trimmed);
+  }
+
+  const cfg = parseCloudinaryConfig();
+  if (cfg) {
+    try {
+      const parsed = new URL(trimmed);
+      return (
+        parsed.protocol === "https:" &&
+        parsed.hostname === "res.cloudinary.com" &&
+        parsed.pathname.startsWith(`/${cfg.cloudName}/`)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }

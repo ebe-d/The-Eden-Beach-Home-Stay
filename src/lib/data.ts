@@ -8,11 +8,15 @@ import {
   DEFAULT_GALLERY_IMAGES,
   DEFAULT_GUEST_REVIEWS,
   DEFAULT_HOMEPAGE_CONTENT,
+  DEFAULT_PRICING_SETTINGS,
   DEFAULT_ROOMS,
   DEFAULT_SEO_SETTINGS,
   DEFAULT_SITE_SETTINGS,
   DEFAULT_THEMES,
   DEFAULT_THEME_SETTINGS,
+  type AdminBookingItem,
+  type AdminCouponItem,
+  type AdminTestimonialItem,
   type PublicAboutContent,
   type PublicAvailabilityBlock,
   type PublicCoastGuideSpot,
@@ -20,21 +24,27 @@ import {
   type PublicGuestReview,
   type PublicHomepageContent,
   type PublicMediaItem,
+  type PublicPricingSettings,
   type PublicRoomItem,
   type PublicSeoSettings,
   type PublicSiteSettings,
+  type PublicTestimonial,
   type PublicThemeItem,
   type PublicThemeSettings,
 } from "@/db/defaults";
 import {
   aboutContent,
   availabilityBlocks,
+  bookings,
   coastGuides,
+  coupons,
   enquiries,
   galleryImages,
   guestReviews,
+  guestTestimonials,
   homepageContent,
   mediaItems,
+  pricingSettings,
   rooms,
   seoSettings,
   siteSettings,
@@ -57,6 +67,8 @@ export const CACHE_TAGS = {
   media: "media",
   theme: "theme",
   reviews: "guest-reviews",
+  pricing: "pricing-settings",
+  testimonials: "guest-testimonials",
 } as const;
 
 export async function getSiteSettings(): Promise<PublicSiteSettings> {
@@ -785,6 +797,217 @@ export async function getAdminReviews(): Promise<PublicGuestReview[]> {
       reviewDate: (r.reviewDate || r.createdAt).toISOString(),
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getPricingSettings(): Promise<PublicPricingSettings> {
+  "use cache";
+  cacheTag(CACHE_TAGS.pricing);
+  cacheLife("minutes");
+
+  return readPricingSettingsUncached();
+}
+
+export async function readPricingSettingsUncached(): Promise<PublicPricingSettings> {
+  if (!isDatabaseConfigured()) {
+    return DEFAULT_PRICING_SETTINGS;
+  }
+
+  try {
+    const db = getDb();
+    await ensureCmsTablesExist(db);
+    const [row] = await db
+      .select()
+      .from(pricingSettings)
+      .where(eq(pricingSettings.id, 1))
+      .limit(1);
+
+    if (!row) {
+      return DEFAULT_PRICING_SETTINGS;
+    }
+
+    return {
+      oneAdultRoomOnly: row.oneAdultRoomOnly,
+      oneAdultWithFood: row.oneAdultWithFood,
+      twoAdultsRoomOnly: row.twoAdultsRoomOnly,
+      twoAdultsWithFood: row.twoAdultsWithFood,
+      child5To10RoomOnly: row.child5To10RoomOnly,
+      child5To10WithFood: row.child5To10WithFood,
+      childUnder5RoomOnly: row.childUnder5RoomOnly,
+      childUnder5DefaultFood: row.childUnder5DefaultFood,
+      maxAdults: row.maxAdults,
+      maxTotalGuests: row.maxTotalGuests,
+      defaultTestimonialDiscountPercent: row.defaultTestimonialDiscountPercent,
+      foodPolicyNote: row.foodPolicyNote,
+      under5PolicyNote: row.under5PolicyNote,
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  } catch {
+    return DEFAULT_PRICING_SETTINGS;
+  }
+}
+
+export async function getApprovedTestimonials(): Promise<PublicTestimonial[]> {
+  "use cache";
+  cacheTag(CACHE_TAGS.testimonials);
+  cacheLife("minutes");
+
+  return readApprovedTestimonialsUncached();
+}
+
+export async function readApprovedTestimonialsUncached(): Promise<PublicTestimonial[]> {
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  try {
+    const db = getDb();
+    await ensureCmsTablesExist(db);
+    const rows = await db
+      .select()
+      .from(guestTestimonials)
+      .where(eq(guestTestimonials.status, "approved"))
+      .orderBy(desc(guestTestimonials.isFeatured), desc(guestTestimonials.createdAt));
+
+    return rows.map((r) => ({
+      id: r.id,
+      guestName: r.guestName,
+      stayContext: r.stayContext,
+      rating: r.rating,
+      shortText: r.shortText,
+      imageUrl: r.imageUrl || "",
+      videoUrl: r.videoUrl || "",
+      status: "approved",
+      isFeatured: r.isFeatured,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getAdminTestimonials(): Promise<AdminTestimonialItem[]> {
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  try {
+    const db = getDb();
+    await ensureCmsTablesExist(db);
+    const [rows, couponRows] = await Promise.all([
+      db.select().from(guestTestimonials).orderBy(desc(guestTestimonials.createdAt)),
+      db.select().from(coupons),
+    ]);
+
+    const couponById = new Map(couponRows.map((c) => [c.id, c]));
+
+    return rows.map((r) => {
+      const coupon = r.couponId ? couponById.get(r.couponId) : undefined;
+      return {
+        id: r.id,
+        guestName: r.guestName,
+        guestPhone: r.guestPhone,
+        guestEmail: r.guestEmail,
+        stayContext: r.stayContext,
+        rating: r.rating,
+        shortText: r.shortText,
+        imageUrl: r.imageUrl || "",
+        imagePublicId: r.imagePublicId || "",
+        videoUrl: r.videoUrl || "",
+        videoPublicId: r.videoPublicId || "",
+        status: r.status as "pending" | "approved" | "rejected",
+        isFeatured: r.isFeatured,
+        claimToken: r.claimToken,
+        couponId: r.couponId ?? null,
+        couponCode: coupon?.code ?? null,
+        couponActive: Boolean(coupon?.isActive),
+        couponUsedCount: coupon?.usedCount ?? 0,
+        couponMaxUses: coupon?.maxUses ?? 1,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function getAdminCoupons(): Promise<AdminCouponItem[]> {
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  try {
+    const db = getDb();
+    await ensureCmsTablesExist(db);
+    const rows = await db.select().from(coupons).orderBy(desc(coupons.createdAt));
+
+    return rows.map((c) => ({
+      id: c.id,
+      code: c.code,
+      discountType: c.discountType === "flat" ? "flat" : "percent",
+      discountValue: c.discountValue,
+      maxUses: c.maxUses,
+      usedCount: c.usedCount,
+      isActive: c.isActive,
+      expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
+      source: c.source === "testimonial" ? "testimonial" : "admin",
+      testimonialId: c.testimonialId ?? null,
+      assignedGuestName: c.assignedGuestName || "",
+      assignedGuestPhone: c.assignedGuestPhone || "",
+      notes: c.notes || "",
+      createdAt: c.createdAt.toISOString(),
+      updatedAt: c.updatedAt.toISOString(),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function getAdminBookings(): Promise<AdminBookingItem[]> {
+  if (!isDatabaseConfigured()) {
+    return [];
+  }
+
+  try {
+    const db = getDb();
+    await ensureCmsTablesExist(db);
+    const rows = await db.select().from(bookings).orderBy(desc(bookings.createdAt));
+
+    return rows.map((b) => ({
+      id: b.id,
+      bookingRef: b.bookingRef,
+      guestName: b.guestName,
+      guestPhone: b.guestPhone,
+      guestEmail: b.guestEmail,
+      specialRequests: b.specialRequests,
+      checkIn: b.checkIn,
+      checkOut: b.checkOut,
+      nights: b.nights,
+      adults: b.adults,
+      children5To10: b.children5To10,
+      childrenUnder5: b.childrenUnder5,
+      includeUnder5Food: b.includeUnder5Food,
+      packageType: b.packageType,
+      baseSubtotalInr: b.baseSubtotalInr,
+      discountInr: b.discountInr,
+      finalAmountInr: b.finalAmountInr,
+      finalAmountPaise: b.finalAmountPaise,
+      couponId: b.couponId ?? null,
+      couponCode: b.couponCode || "",
+      razorpayPaymentLinkId: b.razorpayPaymentLinkId || "",
+      razorpayPaymentLinkUrl: b.razorpayPaymentLinkUrl || "",
+      razorpayPaymentId: b.razorpayPaymentId || "",
+      paymentStatus: b.paymentStatus as AdminBookingItem["paymentStatus"],
+      availabilityBlockId: b.availabilityBlockId ?? null,
+      expiresAt: b.expiresAt.toISOString(),
+      paidAt: b.paidAt ? b.paidAt.toISOString() : null,
+      createdAt: b.createdAt.toISOString(),
+      updatedAt: b.updatedAt.toISOString(),
     }));
   } catch {
     return [];

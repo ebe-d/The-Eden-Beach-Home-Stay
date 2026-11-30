@@ -9,6 +9,7 @@ import {
   BookOpen,
   CalendarOff,
   Compass,
+  CreditCard,
   ExternalLink,
   Globe,
   Image as ImageIcon,
@@ -24,11 +25,14 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  Video,
 } from "lucide-react";
+import { DEFAULT_PRICING_SETTINGS } from "@/db/defaults";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminAboutTab } from "./AdminAboutTab";
 import { AdminAccountTab } from "./AdminAccountTab";
 import { AdminAvailabilityTab } from "./AdminAvailabilityTab";
+import { AdminBookingsTab } from "./AdminBookingsTab";
 import { AdminCoastGuideTab } from "./AdminCoastGuideTab";
 import { AdminContactTab } from "./AdminContactTab";
 import { AdminEnquiriesTab } from "./AdminEnquiriesTab";
@@ -41,6 +45,7 @@ import { AdminReviewsTab } from "./AdminReviewsTab";
 import { AdminRoomsTab } from "./AdminRoomsTab";
 import { AdminSeoTab } from "./AdminSeoTab";
 import { AdminSettingsTab } from "./AdminSettingsTab";
+import { AdminTestimonialsTab } from "./AdminTestimonialsTab";
 import { AdminThemesTab } from "./AdminThemesTab";
 import type { AdminInitialData } from "./types";
 
@@ -57,8 +62,10 @@ export type AdminTab =
   | "seo"
   | "themes"
   | "enquiries"
+  | "bookings"
   | "availability"
   | "gallery"
+  | "testimonials"
   | "reviews"
   | "account";
 
@@ -71,6 +78,10 @@ export function AdminDashboardClient({
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [currentUsername, setCurrentUsername] = useState(initialData.username);
   const [reviews, setReviews] = useState(initialData.reviews || []);
+  const [testimonials, setTestimonials] = useState(initialData.testimonials || []);
+  const [coupons, setCoupons] = useState(initialData.coupons || []);
+  const [bookings, setBookings] = useState(initialData.bookings || []);
+  const [pricing, setPricing] = useState(initialData.pricing || DEFAULT_PRICING_SETTINGS);
   const [enquiries, setEnquiries] = useState(initialData.enquiries);
   const [settings, setSettings] = useState(initialData.settings);
   const [gallery, setGallery] = useState(initialData.gallery);
@@ -153,6 +164,25 @@ export function AdminDashboardClient({
     { id: "settings", label: "Packages & Settings", icon: Settings },
     { id: "seo", label: "SEO Manager", icon: Search },
     { id: "themes", label: "Themes & Seasons", icon: Palette, badge: themes.length },
+    {
+      id: "testimonials",
+      label: "Testimonials & Coupons",
+      icon: Video,
+      badge:
+        testimonials.filter((t) => t.status === "pending").length > 0
+          ? testimonials.filter((t) => t.status === "pending").length
+          : testimonials.length,
+      badgeColor:
+        testimonials.filter((t) => t.status === "pending").length > 0
+          ? "bg-amber-500 text-white font-bold"
+          : undefined,
+    },
+    {
+      id: "bookings",
+      label: "Bookings & Pricing",
+      icon: CreditCard,
+      badge: bookings.filter((b) => b.paymentStatus === "paid").length || bookings.length,
+    },
     {
       id: "reviews",
       label: "Guest Reviews",
@@ -412,6 +442,26 @@ export function AdminDashboardClient({
           <AdminGalleryTab
             images={gallery}
             onChange={setGallery}
+            onFeedback={notify}
+          />
+        )}
+        {activeTab === "testimonials" && (
+          <AdminTestimonialsTab
+            testimonials={testimonials}
+            coupons={coupons}
+            cloudinaryReady={Boolean(initialData.cloudinaryReady)}
+            onChangeTestimonials={setTestimonials}
+            onChangeCoupons={setCoupons}
+            onFeedback={notify}
+          />
+        )}
+        {activeTab === "bookings" && (
+          <AdminBookingsTab
+            bookings={bookings}
+            pricing={pricing}
+            razorpayReady={Boolean(initialData.razorpayReady)}
+            onChangeBookings={setBookings}
+            onChangePricing={setPricing}
             onFeedback={notify}
           />
         )}

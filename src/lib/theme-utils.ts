@@ -49,6 +49,35 @@ export function resolveEffectiveThemeId(
 }
 
 /**
+ * Returns true if a hex color has high perceived luminance (light background),
+ * so overlays and banners can switch to high-contrast dark foreground text.
+ */
+export function isLightHexColor(color: string | undefined | null): boolean {
+  if (!color) return false;
+  const hex = color.trim().replace(/^#/, "");
+  const expanded =
+    hex.length === 3
+      ? hex
+          .split("")
+          .map((ch) => ch + ch)
+          .join("")
+      : hex.length === 6
+        ? hex
+        : null;
+  if (!expanded || !/^[0-9a-fA-F]{6}$/.test(expanded)) return false;
+
+  const r = parseInt(expanded.slice(0, 2), 16) / 255;
+  const g = parseInt(expanded.slice(2, 4), 16) / 255;
+  const b = parseInt(expanded.slice(4, 6), 16) / 255;
+  const toLinear = (v: number) =>
+    v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+
+  const luminance =
+    0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance > 0.45;
+}
+
+/**
  * Generates clean CSS variables string to be injected in SSR <head> or preview container
  */
 export function generateThemeCssVariables(theme: ThemeItem): string {
@@ -121,7 +150,6 @@ export function generateThemeCssVariables(theme: ThemeItem): string {
                   radial-gradient(circle at 82% 65%, rgba(30, 62, 98, 0.10) 0%, transparent 50%),
                   radial-gradient(circle at 50% 92%, rgba(197, 160, 89, 0.08) 0%, transparent 40%),
                   #F2F7FC !important;
-      background-attachment: fixed !important;
     }
 
     .dark[data-theme="christmas"] body,
@@ -130,7 +158,15 @@ export function generateThemeCssVariables(theme: ThemeItem): string {
                   radial-gradient(circle at 85% 65%, rgba(30, 62, 98, 0.32) 0%, transparent 55%),
                   radial-gradient(circle at 50% 95%, rgba(197, 160, 89, 0.08) 0%, transparent 45%),
                   #071324 !important;
-      background-attachment: fixed !important;
+    }
+
+    @media (min-width: 768px) {
+      :root:not(.dark) body,
+      [data-theme="christmas"]:not(.dark) body,
+      .dark[data-theme="christmas"] body,
+      .dark [data-theme="christmas"] body {
+        background-attachment: fixed !important;
+      }
     }
     `
         : ""

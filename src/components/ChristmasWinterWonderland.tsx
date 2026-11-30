@@ -1,7 +1,20 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useSyncExternalStore } from "react";
 import type { SnowfallIntensity, StickerIntensity } from "@/db/schema";
+
+const MOBILE_MEDIA_QUERY = "(max-width: 767px)";
+
+function subscribeMobileViewport(onStoreChange: () => void) {
+  const mediaQuery = window.matchMedia(MOBILE_MEDIA_QUERY);
+  mediaQuery.addEventListener("change", onStoreChange);
+  return () => mediaQuery.removeEventListener("change", onStoreChange);
+}
+
+const getMobileViewportSnapshot = () =>
+  window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+
+const getMobileViewportServerSnapshot = () => false;
 
 export interface ChristmasWinterWonderlandProps {
   snowfallEnabled?: boolean;
@@ -18,8 +31,14 @@ export function ChristmasWinterWonderland({
   stickerIntensity = "normal",
   isInteractivePreview = false,
 }: ChristmasWinterWonderlandProps) {
-  // Deterministic snowflake particle counts based on intensity
-  const flakeCount = useMemo(() => {
+  const isMobileViewport = useSyncExternalStore(
+    subscribeMobileViewport,
+    getMobileViewportSnapshot,
+    getMobileViewportServerSnapshot
+  );
+
+  // Desktop keeps full snowfall counts; phones use a lightweight subset to stay smooth
+  const desktopFlakeCount = useMemo(() => {
     switch (snowfallIntensity) {
       case "light":
         return isInteractivePreview ? 14 : 28;
@@ -31,10 +50,22 @@ export function ChristmasWinterWonderland({
     }
   }, [snowfallIntensity, isInteractivePreview]);
 
+  const mobileFlakeCount = useMemo(() => {
+    switch (snowfallIntensity) {
+      case "light":
+        return isInteractivePreview ? 6 : 8;
+      case "heavy":
+        return isInteractivePreview ? 16 : 22;
+      case "medium":
+      default:
+        return isInteractivePreview ? 10 : 14;
+    }
+  }, [snowfallIntensity, isInteractivePreview]);
+
   // Generate realistic, continuous falling snow flakes with varied size, speed, and horizontal sway
   const snowFlakes = useMemo(() => {
     const flakes = [];
-    for (let i = 0; i < flakeCount; i++) {
+    for (let i = 0; i < desktopFlakeCount; i++) {
       // 3 visual depth tiers: foreground (larger/faster), midground, background (smaller/slower)
       const tier = i % 3; // 0 = background, 1 = midground, 2 = foreground
       let size = 2; // px
@@ -72,6 +103,7 @@ export function ChristmasWinterWonderland({
 
       flakes.push({
         id: `snow-${i}`,
+        index: i,
         size,
         duration,
         delay,
@@ -82,16 +114,24 @@ export function ChristmasWinterWonderland({
       });
     }
     return flakes;
-  }, [flakeCount]);
+  }, [desktopFlakeCount]);
+
+  // Slice post-mount on phone viewports to free extra flake DOM nodes while keeping SSR hydration exact
+  const visibleFlakes =
+    isMobileViewport && !isInteractivePreview
+      ? snowFlakes.slice(0, mobileFlakeCount)
+      : snowFlakes;
 
   const isMinimalStickers = stickerIntensity === "minimal";
+  const hideExtraDecorOnMobile = !isInteractivePreview ? "hidden md:block" : "";
+  const showExtendedDecor = isInteractivePreview || !isMobileViewport;
 
   return (
     <>
       {/*
         Scoped keyframes for snowfall and gentle floating drift.
         Hardware-accelerated with translate3d and transform-gpu.
-        Respects prefers-reduced-motion by freezing animations.
+        Respects prefers-reduced-motion and strips heavy blur/drop-shadow filters on mobile.
       */}
       <style jsx global>{`
         @keyframes winterSnowfall {
@@ -135,6 +175,18 @@ export function ChristmasWinterWonderland({
           }
         }
 
+        @media (max-width: 767px) {
+          .winter-flake-desktop-only {
+            display: none !important;
+          }
+          .winter-snow-flake {
+            filter: none !important;
+          }
+          .winter-floating-sticker svg {
+            filter: none !important;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .winter-snow-flake {
             animation: none !important;
@@ -155,18 +207,22 @@ export function ChristmasWinterWonderland({
             : "fixed inset-0 overflow-hidden"
         } pointer-events-none z-20 select-none`}
       >
-        {/* Subtle Ambient Winter Evening Aura (Deep Ocean Blue & Icy Mist) */}
-        <div className="absolute -top-32 -left-32 h-[420px] w-[420px] rounded-full bg-[#1E3E62]/12 blur-[100px]" />
-        <div className="absolute top-1/3 -right-28 h-[480px] w-[480px] rounded-full bg-[#70A3D8]/10 blur-[110px]" />
-        <div className="absolute -bottom-32 left-1/4 h-[380px] w-[380px] rounded-full bg-[#0B192C]/10 blur-[90px]" />
+        {/* Subtle Ambient Winter Evening Aura (hidden on mobile where blur overdraw causes lag) */}
+        <div className={`${hideExtraDecorOnMobile} absolute -top-32 -left-32 h-[420px] w-[420px] rounded-full bg-[#1E3E62]/12 blur-[100px]`} />
+        <div className={`${hideExtraDecorOnMobile} absolute top-1/3 -right-28 h-[480px] w-[480px] rounded-full bg-[#70A3D8]/10 blur-[110px]`} />
+        <div className={`${hideExtraDecorOnMobile} absolute -bottom-32 left-1/4 h-[380px] w-[380px] rounded-full bg-[#0B192C]/10 blur-[90px]`} />
 
         {/* 1. REALISTIC CONTINUOUS FALLING SNOW */}
         {snowfallEnabled && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            {snowFlakes.map((flake) => (
+            {visibleFlakes.map((flake) => (
               <div
                 key={flake.id}
-                className="winter-snow-flake absolute rounded-full bg-white will-change-transform"
+                className={`winter-snow-flake ${
+                  !isInteractivePreview && flake.index >= mobileFlakeCount
+                    ? "winter-flake-desktop-only"
+                    : ""
+                } absolute rounded-full bg-white md:will-change-transform`}
                 style={{
                   left: `${flake.leftPercent}%`,
                   top: "-15px",
@@ -273,41 +329,43 @@ export function ChristmasWinterWonderland({
             </div>
 
             {/* STICKER 3: Shimmering Silver & Star Gold Celestial Star (Top Center-Right Margin) */}
-            <div
-              className="winter-floating-sticker absolute top-12 right-20 sm:top-14 sm:right-36 opacity-75 sm:opacity-90"
-              style={{
-                animation: "winterFloatSlow 8s ease-in-out infinite",
-                animationDelay: "-1.5s",
-              }}
-            >
-              <svg
-                width="32"
-                height="32"
-                viewBox="0 0 32 32"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-5 h-5 sm:w-7 sm:h-7 drop-shadow-[0_2px_10px_rgba(197,160,89,0.3)]"
+            {showExtendedDecor && (
+              <div
+                className={`${hideExtraDecorOnMobile} winter-floating-sticker absolute top-12 right-20 sm:top-14 sm:right-36 opacity-75 sm:opacity-90`}
+                style={{
+                  animation: "winterFloatSlow 8s ease-in-out infinite",
+                  animationDelay: "-1.5s",
+                }}
               >
-                {/* 8-point Faceted Star */}
-                <path
-                  d="M16 2L18.5 11.5L28 14L18.5 16.5L16 26L13.5 16.5L4 14L13.5 11.5L16 2Z"
-                  fill="url(#silverStarGrad)"
-                />
-                <circle cx="16" cy="14" r="2.2" fill="#C5A059" />
-                <defs>
-                  <linearGradient id="silverStarGrad" x1="4" y1="2" x2="28" y2="26" gradientUnits="userSpaceOnUse">
-                    <stop stopColor="#FFFFFF" />
-                    <stop offset="0.6" stopColor="#E2E8F0" />
-                    <stop offset="1" stopColor="#94A3B8" />
-                  </linearGradient>
-                </defs>
-              </svg>
-            </div>
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-5 h-5 sm:w-7 sm:h-7 drop-shadow-[0_2px_10px_rgba(197,160,89,0.3)]"
+                >
+                  {/* 8-point Faceted Star */}
+                  <path
+                    d="M16 2L18.5 11.5L28 14L18.5 16.5L16 26L13.5 16.5L4 14L13.5 11.5L16 2Z"
+                    fill="url(#silverStarGrad)"
+                  />
+                  <circle cx="16" cy="14" r="2.2" fill="#C5A059" />
+                  <defs>
+                    <linearGradient id="silverStarGrad" x1="4" y1="2" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#FFFFFF" />
+                      <stop offset="0.6" stopColor="#E2E8F0" />
+                      <stop offset="1" stopColor="#94A3B8" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+            )}
 
             {/* STICKER 4: Boutique Gift Box with Silver Satin Ribbon (Lower Left Margin) */}
-            {!isMinimalStickers && (
+            {!isMinimalStickers && showExtendedDecor && (
               <div
-                className="winter-floating-sticker absolute bottom-24 left-3 sm:bottom-32 sm:left-10 opacity-75 sm:opacity-85"
+                className={`${hideExtraDecorOnMobile} winter-floating-sticker absolute bottom-24 left-3 sm:bottom-32 sm:left-10 opacity-75 sm:opacity-85`}
                 style={{
                   animation: "winterFloatDrift 10s ease-in-out infinite",
                   animationDelay: "-4s",
@@ -384,9 +442,9 @@ export function ChristmasWinterWonderland({
             </div>
 
             {/* STICKER 6: Secondary Snowflake (Mid Left Margin) */}
-            {!isMinimalStickers && (
+            {!isMinimalStickers && showExtendedDecor && (
               <div
-                className="winter-floating-sticker absolute top-1/2 left-3 sm:left-7 opacity-60 sm:opacity-75"
+                className={`${hideExtraDecorOnMobile} winter-floating-sticker absolute top-1/2 left-3 sm:left-7 opacity-60 sm:opacity-75`}
                 style={{
                   animation: "winterFloatSlow 11s ease-in-out infinite",
                   animationDelay: "-5s",
@@ -411,9 +469,9 @@ export function ChristmasWinterWonderland({
             )}
 
             {/* STICKER 7: Silver Star (Mid Right Margin) */}
-            {!isMinimalStickers && (
+            {!isMinimalStickers && showExtendedDecor && (
               <div
-                className="winter-floating-sticker absolute top-2/3 right-3 sm:right-8 opacity-65 sm:opacity-80"
+                className={`${hideExtraDecorOnMobile} winter-floating-sticker absolute top-2/3 right-3 sm:right-8 opacity-65 sm:opacity-80`}
                 style={{
                   animation: "winterFloatDrift 8.5s ease-in-out infinite",
                   animationDelay: "-6.5s",
@@ -436,56 +494,60 @@ export function ChristmasWinterWonderland({
               </div>
             )}
 
-            {/* 3. SUBTLE WINTER SPARKLE PARTICLES (Ambient diamond glints) */}
-            {/* Sparkle 1: Near Top Left */}
-            <div
-              className="absolute top-36 left-20 sm:left-36 text-white"
-              style={{ animation: "winterSparklePulse 4s ease-in-out infinite" }}
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M7 0L8.5 5.5L14 7L8.5 8.5L7 14L5.5 8.5L0 7L5.5 5.5L7 0Z" fill="#E2E8F0" />
-              </svg>
-            </div>
+            {/* 3. SUBTLE WINTER SPARKLE PARTICLES (Desktop ambient diamond glints) */}
+            {showExtendedDecor && (
+              <>
+                {/* Sparkle 1: Near Top Left */}
+                <div
+                  className={`${hideExtraDecorOnMobile} absolute top-36 left-20 sm:left-36 text-white`}
+                  style={{ animation: "winterSparklePulse 4s ease-in-out infinite" }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                    <path d="M7 0L8.5 5.5L14 7L8.5 8.5L7 14L5.5 8.5L0 7L5.5 5.5L7 0Z" fill="#E2E8F0" />
+                  </svg>
+                </div>
 
-            {/* Sparkle 2: Near Top Right */}
-            <div
-              className="absolute top-20 right-32 sm:right-60 text-white"
-              style={{
-                animation: "winterSparklePulse 5s ease-in-out infinite",
-                animationDelay: "-2s",
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M8 0L9.5 6.5L16 8L9.5 9.5L8 16L6.5 9.5L0 8L6.5 6.5L8 0Z" fill="#C5A059" fillOpacity="0.85" />
-              </svg>
-            </div>
+                {/* Sparkle 2: Near Top Right */}
+                <div
+                  className={`${hideExtraDecorOnMobile} absolute top-20 right-32 sm:right-60 text-white`}
+                  style={{
+                    animation: "winterSparklePulse 5s ease-in-out infinite",
+                    animationDelay: "-2s",
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path d="M8 0L9.5 6.5L16 8L9.5 9.5L8 16L6.5 9.5L0 8L6.5 6.5L8 0Z" fill="#C5A059" fillOpacity="0.85" />
+                  </svg>
+                </div>
 
-            {/* Sparkle 3: Lower Left Margin */}
-            <div
-              className="absolute bottom-48 left-16 sm:left-28 text-white"
-              style={{
-                animation: "winterSparklePulse 4.5s ease-in-out infinite",
-                animationDelay: "-1.2s",
-              }}
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M6 0L7.2 4.8L12 6L7.2 7.2L6 12L4.8 7.2L0 6L4.8 4.8L6 0Z" fill="#93C5FD" />
-              </svg>
-            </div>
+                {/* Sparkle 3: Lower Left Margin */}
+                <div
+                  className={`${hideExtraDecorOnMobile} absolute bottom-48 left-16 sm:left-28 text-white`}
+                  style={{
+                    animation: "winterSparklePulse 4.5s ease-in-out infinite",
+                    animationDelay: "-1.2s",
+                  }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <path d="M6 0L7.2 4.8L12 6L7.2 7.2L6 12L4.8 7.2L0 6L4.8 4.8L6 0Z" fill="#93C5FD" />
+                  </svg>
+                </div>
 
-            {/* Sparkle 4: Lower Right Margin */}
-            {!isMinimalStickers && (
-              <div
-                className="absolute bottom-36 right-24 sm:right-40 text-white"
-                style={{
-                  animation: "winterSparklePulse 5.5s ease-in-out infinite",
-                  animationDelay: "-3.5s",
-                }}
-              >
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                  <path d="M6.5 0L7.8 5.2L13 6.5L7.8 7.8L6.5 13L5.2 7.8L0 6.5L5.2 5.2L6.5 0Z" fill="#F8FAFC" />
-                </svg>
-              </div>
+                {/* Sparkle 4: Lower Right Margin */}
+                {!isMinimalStickers && (
+                  <div
+                    className={`${hideExtraDecorOnMobile} absolute bottom-36 right-24 sm:right-40 text-white`}
+                    style={{
+                      animation: "winterSparklePulse 5.5s ease-in-out infinite",
+                      animationDelay: "-3.5s",
+                    }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                      <path d="M6.5 0L7.8 5.2L13 6.5L7.8 7.8L6.5 13L5.2 7.8L0 6.5L5.2 5.2L6.5 0Z" fill="#F8FAFC" />
+                    </svg>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

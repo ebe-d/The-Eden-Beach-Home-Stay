@@ -1,4 +1,7 @@
 import type {
+  AdminBookingItem,
+  AdminCouponItem,
+  AdminTestimonialItem,
   PublicAboutContent,
   PublicAvailabilityBlock,
   PublicCoastGuideSpot,
@@ -6,6 +9,7 @@ import type {
   PublicGuestReview,
   PublicHomepageContent,
   PublicMediaItem,
+  PublicPricingSettings,
   PublicRoomItem,
   PublicSeoSettings,
   PublicSiteSettings,
@@ -46,5 +50,11 @@ export type AdminInitialData = {
   themes: PublicThemeItem[];
   themeSettings: PublicThemeSettings;
   reviews?: PublicGuestReview[];
+  testimonials?: AdminTestimonialItem[];
+  coupons?: AdminCouponItem[];
+  bookings?: AdminBookingItem[];
+  pricing?: PublicPricingSettings;
+  razorpayReady?: boolean;
+  cloudinaryReady?: boolean;
 };
 

@@ -1067,3 +1067,116 @@ export type PublicGuestReview = {
 
 export const DEFAULT_GUEST_REVIEWS: Array<Omit<PublicGuestReview, "id" | "createdAt" | "updatedAt">> = [];
 
+export type PublicPricingSettings = {
+  oneAdultRoomOnly: number;
+  oneAdultWithFood: number;
+  twoAdultsRoomOnly: number;
+  twoAdultsWithFood: number;
+  child5To10RoomOnly: number;
+  child5To10WithFood: number;
+  childUnder5RoomOnly: number;
+  childUnder5DefaultFood: number;
+  maxAdults: number;
+  maxTotalGuests: number;
+  defaultTestimonialDiscountPercent: number;
+  foodPolicyNote: string;
+  under5PolicyNote: string;
+  updatedAt: string;
+};
+
+export const DEFAULT_PRICING_SETTINGS: PublicPricingSettings = {
+  oneAdultRoomOnly: 2000,
+  oneAdultWithFood: 2500,
+  twoAdultsRoomOnly: 2500,
+  twoAdultsWithFood: 3000,
+  child5To10RoomOnly: 300,
+  child5To10WithFood: 500,
+  childUnder5RoomOnly: 0,
+  childUnder5DefaultFood: 300,
+  maxAdults: 2,
+  maxTotalGuests: 4,
+  defaultTestimonialDiscountPercent: 10,
+  foodPolicyNote:
+    "Food = Breakfast + 1 meal (choice of Lunch or Dinner). Additional meals will be charged accordingly.",
+  under5PolicyNote:
+    "Children below 5 years stay at no charge; default kid food is ₹300/night when dining with food. Any additional meal needs must be informed 1 day prior and extra charges discussed directly with the owner.",
+  updatedAt: "2026-11-29T00:00:00.000Z",
+};
+
+export type PublicTestimonial = {
+  id: number;
+  guestName: string;
+  stayContext: string;
+  rating: number;
+  shortText: string;
+  imageUrl: string;
+  videoUrl: string;
+  status: "pending" | "approved" | "rejected";
+  isFeatured: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminTestimonialItem = PublicTestimonial & {
+  guestPhone: string;
+  guestEmail: string;
+  imagePublicId: string;
+  videoPublicId: string;
+  claimToken: string;
+  couponId: number | null;
+  couponCode: string | null;
+  couponActive: boolean;
+  couponUsedCount: number;
+  couponMaxUses: number;
+};
+
+export type AdminCouponItem = {
+  id: number;
+  code: string;
+  discountType: "percent" | "flat";
+  discountValue: number;
+  maxUses: number;
+  usedCount: number;
+  isActive: boolean;
+  expiresAt: string | null;
+  source: "testimonial" | "admin";
+  testimonialId: number | null;
+  assignedGuestName: string;
+  assignedGuestPhone: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminBookingItem = {
+  id: number;
+  bookingRef: string;
+  guestName: string;
+  guestPhone: string;
+  guestEmail: string;
+  specialRequests: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  adults: number;
+  children5To10: number;
+  childrenUnder5: number;
+  includeUnder5Food: boolean;
+  packageType: string;
+  baseSubtotalInr: number;
+  discountInr: number;
+  finalAmountInr: number;
+  finalAmountPaise: number;
+  couponId: number | null;
+  couponCode: string;
+  razorpayPaymentLinkId: string;
+  razorpayPaymentLinkUrl: string;
+  razorpayPaymentId: string;
+  paymentStatus: "created" | "paid" | "failed" | "expired" | "cancelled";
+  availabilityBlockId: number | null;
+  expiresAt: string;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+

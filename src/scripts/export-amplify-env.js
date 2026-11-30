@@ -1,7 +1,15 @@
 const fs = require("node:fs");
 
 const lines = Object.entries(process.env)
-  .filter(([k]) => k.startsWith("ADMIN_") || k.startsWith("NEXT_PUBLIC_") || k === "DATABASE_URL" || k.startsWith("WHATSAPP_"))
+  .filter(
+    ([k]) =>
+      k.startsWith("ADMIN_") ||
+      k.startsWith("NEXT_PUBLIC_") ||
+      k === "DATABASE_URL" ||
+      k.startsWith("WHATSAPP_") ||
+      k.startsWith("RAZORPAY_") ||
+      k.startsWith("CLOUDINARY_")
+  )
   .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
   .join("\n");
 

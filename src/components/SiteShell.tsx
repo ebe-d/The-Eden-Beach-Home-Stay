@@ -17,6 +17,7 @@ import {
   Sparkles,
   Users,
   UtensilsCrossed,
+  Video,
   X,
 } from "lucide-react";
 import type { PublicSiteSettings } from "@/db/defaults";
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { href: "/stay", label: "Stay", shortLabel: "Stay", icon: BedDouble },
   { href: "/packages", label: "Packages", shortLabel: "Packages", icon: UtensilsCrossed },
   { href: "/gallery", label: "Gallery", shortLabel: "Gallery", icon: ImageIcon },
+  { href: "/testimonials", label: "Testimonials", shortLabel: "Stories", icon: Video },
   { href: "/explore-the-coast", label: "Explore Coast", shortLabel: "Coast", icon: Compass },
   { href: "/contact", label: "Contact", shortLabel: "Contact", icon: Mail },
 ];
@@ -170,6 +172,7 @@ export function SiteShell({
                   </div>
                   <div className="whitespace-nowrap font-semibold text-eden-ink">
                     Max 4 Guests • Price on Enquiry
+                    Max 4 Guests • Instant Razorpay
                   </div>
                 </div>
               </button>
@@ -183,6 +186,7 @@ export function SiteShell({
               <div className="hidden md:flex items-center gap-2">
                 <BookYourStayButton
                   label="Book Your Stay"
+                  label="Book Now"
                   className="py-2 px-4 text-[11px]"
                 />
                 <WhatsappButton
@@ -248,10 +252,19 @@ export function SiteShell({
                   })}
                 </div>
                 <div className="mt-3 flex flex-col gap-2 border-t border-eden-line/60 pt-3">
+                  <Link
+                    href="/book"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full canva-btn-camel text-xs py-3 text-center justify-center"
+                  >
+                    Book Now & Pay via Razorpay
+                  </Link>
                   <WhatsappButton
                     label="Ask for Price on WhatsApp"
                     variant="primary"
                     className="w-full canva-btn-camel text-xs py-3 shadow-none"
+                    variant="secondary"
+                    className="w-full text-xs py-2.5"
                     showArrow
                   />
                   <button
@@ -451,6 +464,7 @@ export function SiteShell({
               </ul>
               <p className="mt-4 text-[11px] text-[#F5F2EB]/60">
                 All tariffs provided upon enquiry only. No instant commercial checkout.
+                Direct instant Razorpay booking & testimonial discount coupons, plus custom quotes on enquiry.
               </p>
             </div>
           </div>

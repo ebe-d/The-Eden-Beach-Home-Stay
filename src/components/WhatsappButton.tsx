@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import type { WhatsappContext } from "@/lib/whatsapp";
 import { useEnquiry } from "./EnquiryProvider";
@@ -79,6 +80,7 @@ export function CustomQuoteButton({
 
 export function BookYourStayButton({
   label = "Book Your Stay",
+  label = "Book Now",
   context,
   className = "",
   variant = "camel",
@@ -98,10 +100,20 @@ export function BookYourStayButton({
     "outline-camel": "canva-btn-outline-camel",
   }[variant];
 
+  const params = new URLSearchParams();
+  if (context?.checkIn) params.set("checkIn", context.checkIn);
+  if (context?.checkOut) params.set("checkOut", context.checkOut);
+  if (context?.guests) params.set("guests", String(context.guests));
+  if (context?.packageType) params.set("packageType", context.packageType);
+  const query = params.toString();
+  const href = query ? `/book?${query}` : "/book";
+
   return (
     <button
       type="button"
       onClick={() => openQuoteModal({ context })}
+    <Link
+      href={href}
       className={`group ${resolveButtonDisplay(className)} cursor-pointer items-center justify-center gap-2 btn-interactive active:scale-[0.97] ${variantStyles} ${className}`}
     >
       <span>{label}</span>
@@ -109,6 +121,7 @@ export function BookYourStayButton({
         <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
       )}
     </button>
+    </Link>
   );
 }
 

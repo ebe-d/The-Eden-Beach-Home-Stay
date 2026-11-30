@@ -18,6 +18,9 @@ export async function POST() {
   revalidateTag(CACHE_TAGS.seo, { expire: 0 });
   revalidateTag(CACHE_TAGS.media, { expire: 0 });
   revalidateTag(CACHE_TAGS.theme, { expire: 0 });
+  revalidateTag(CACHE_TAGS.reviews, { expire: 0 });
+  revalidateTag(CACHE_TAGS.pricing, { expire: 0 });
+  revalidateTag(CACHE_TAGS.testimonials, { expire: 0 });
 
   return NextResponse.json({
     success: true,

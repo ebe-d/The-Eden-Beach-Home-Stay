@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import type { PublicThemeItem, PublicThemeSettings } from "@/db/defaults";
 import { DEFAULT_THEMES } from "@/db/defaults";
-import { isScheduleActive } from "@/lib/theme-utils";
+import { isLightHexColor, isScheduleActive } from "@/lib/theme-utils";
 import { ChristmasWinterWonderland } from "@/components/ChristmasWinterWonderland";
 
 export function AdminThemesTab({
@@ -981,7 +981,7 @@ export function AdminThemesTab({
                   <div
                     style={{
                       backgroundColor: previewTheme.colors.primary,
-                      color: "#FAF7F2",
+                      color: isLightHexColor(previewTheme.colors.primary) ? "#0B1320" : "#FAF7F2",
                       borderBottom: `1px solid ${previewTheme.colors.accent}40`,
                     }}
                     className="py-1.5 px-4 text-center text-xs font-serif"

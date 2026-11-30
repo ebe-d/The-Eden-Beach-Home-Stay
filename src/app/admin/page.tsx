@@ -8,20 +8,26 @@ import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import { isDatabaseConfigured } from "@/db";
 import { getAdminSession } from "@/lib/auth";
 import {
+  getAdminBookings,
   getAdminCoastGuides,
+  getAdminCoupons,
   getAdminEnquiries,
   getAdminGalleryImages,
   getAdminReviews,
   getAdminRooms,
+  getAdminTestimonials,
   readAboutContentUncached,
   readAvailabilityBlocksUncached,
   readHomepageContentUncached,
   readMediaItemsUncached,
+  readPricingSettingsUncached,
   readSeoSettingsUncached,
   readSiteSettingsUncached,
   readThemesUncached,
   readThemeSettingsUncached,
 } from "@/lib/data";
+import { isRazorpayConfigured } from "@/lib/razorpay";
+import { isCloudinaryConfigured } from "@/lib/storage";
 
 export const metadata: Metadata = {
   title: "Owner Admin Dashboard",
@@ -82,6 +88,10 @@ async function AdminWorkspaceLoader() {
     themesList,
     themeSettingsData,
     reviewsList,
+    testimonialsList,
+    couponsList,
+    bookingsList,
+    pricingData,
   ] = await Promise.all([
     getAdminEnquiries(),
     readSiteSettingsUncached(),
@@ -96,6 +106,10 @@ async function AdminWorkspaceLoader() {
     readThemesUncached(),
     readThemeSettingsUncached(),
     getAdminReviews(),
+    getAdminTestimonials(),
+    getAdminCoupons(),
+    getAdminBookings(),
+    readPricingSettingsUncached(),
   ]);
 
   return (
@@ -119,6 +133,12 @@ async function AdminWorkspaceLoader() {
         themes: themesList,
         themeSettings: themeSettingsData,
         reviews: reviewsList,
+        testimonials: testimonialsList,
+        coupons: couponsList,
+        bookings: bookingsList,
+        pricing: pricingData,
+        razorpayReady: isRazorpayConfigured(),
+        cloudinaryReady: isCloudinaryConfigured(),
       }}
     />
   );

@@ -5,8 +5,11 @@ import {
   Bath,
   BedDouble,
   Compass,
+  Gift,
   MapPin,
+  Star,
   Users,
+  Video,
 } from "lucide-react";
 import { AccommodationShowcase } from "@/components/AccommodationShowcase";
 import { BookingEnquiryForm } from "@/components/BookingEnquiryForm";
@@ -35,10 +38,12 @@ import { COAST_DESTINATIONS } from "@/db/schema";
 import {
   getAboutContent,
   getApprovedReviews,
+  getApprovedTestimonials,
   getAvailabilityBlocks,
   getCoastGuides,
   getGalleryImages,
   getHomepageContent,
+  getPricingSettings,
   getRooms,
   getSiteSettings,
 } from "@/lib/data";
@@ -63,6 +68,29 @@ export default async function HomePage() {
       getAboutContent(),
       getApprovedReviews(),
     ]);
+  const [
+    settings,
+    gallery,
+    guides,
+    availability,
+    homepage,
+    rooms,
+    about,
+    reviews,
+    testimonials,
+    pricing,
+  ] = await Promise.all([
+    getSiteSettings(),
+    getGalleryImages(),
+    getCoastGuides(),
+    getAvailabilityBlocks(),
+    getHomepageContent(),
+    getRooms(),
+    getAboutContent(),
+    getApprovedReviews(),
+    getApprovedTestimonials(),
+    getPricingSettings(),
+  ]);
 
   const jsonLd = buildLodgingJsonLd(settings);
   const primaryRoom = rooms && rooms.length > 0 ? rooms[0] : null;
@@ -146,6 +174,7 @@ export default async function HomePage() {
               <div className="mt-7 flex flex-wrap items-center gap-4">
                 <BookYourStayButton
                   label="Book Your Stay"
+                  label="Book Now"
                   variant="camel"
                   showArrow
                   className="w-full sm:w-auto"
@@ -220,12 +249,15 @@ export default async function HomePage() {
                   <div className="mt-4 flex items-center justify-between text-xs">
                     <span className="text-[#F5F2EB]/75">
                       {primaryRoom?.pricingNote || "Tariffs on enquiry"}
+                      From ₹{pricing.oneAdultRoomOnly}/night • Coupon Eligible
                     </span>
                     <Link
                       href="/stay"
+                      href="/book"
                       className="font-bold uppercase tracking-wider text-canva-camel hover:underline"
                     >
                       Room Details →
+                      Book Now →
                     </Link>
                   </div>
                 </div>
@@ -360,6 +392,105 @@ export default async function HomePage() {
         <GuestReviewsSection reviews={reviews} />
       </ScrollReveal>
 
+      {/* 7B. VIDEO & PHOTO TESTIMONIALS + 10% COUPON REWARD */}
+      <ScrollReveal>
+        <section className="glass-card rounded-[32px] p-6 sm:p-10 border border-[#C5A059]/30 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-canva-camel/20 pb-5">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-canva-camel flex items-center gap-1.5 mb-1">
+                <Gift className="h-3.5 w-3.5" />
+                Video & Photo Testimonials • Earn {pricing.defaultTestimonialDiscountPercent}% Off
+              </span>
+              <h2 className="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-eden-ink">
+                Share Your Stay & Unlock 10% Coupon
+              </h2>
+              <p className="mt-1.5 text-xs sm:text-sm text-eden-muted max-w-2xl">
+                Guests who upload a quick photo or short video testimonial receive a personal single-use{" "}
+                {pricing.defaultTestimonialDiscountPercent}% off discount coupon once verified by the owner.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <Link
+                href="/testimonials#submit-testimonial"
+                className="canva-btn-camel py-2.5 px-5 text-xs"
+              >
+                <Video className="h-3.5 w-3.5 mr-1.5" />
+                <span>Upload Testimonial</span>
+              </Link>
+              <Link
+                href="/testimonials"
+                className="canva-btn-outline-camel py-2.5 px-5 text-xs"
+              >
+                <span>View All Stories</span>
+                <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+              </Link>
+            </div>
+          </div>
+
+          {testimonials.length > 0 ? (
+            <div className="grid gap-5 md:grid-cols-3">
+              {testimonials.slice(0, 3).map((t) => (
+                <div
+                  key={t.id}
+                  className="rounded-2xl bg-eden-inset border border-[#C5A059]/20 overflow-hidden flex flex-col justify-between"
+                >
+                  <div>
+                    {t.videoUrl ? (
+                      <div className="aspect-video bg-black overflow-hidden">
+                        <video
+                          src={t.videoUrl}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          poster={t.imageUrl || undefined}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : t.imageUrl ? (
+                      <div className="aspect-video overflow-hidden bg-eden-surface">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={t.imageUrl}
+                          alt={`Testimonial by ${t.guestName}`}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                    ) : null}
+                    <div className="p-4 space-y-2">
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`h-3 w-3 ${
+                              s <= t.rating ? "fill-[#C5A059] text-[#C5A059]" : "text-eden-line"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-xs sm:text-sm text-eden-ink/90 line-clamp-3">
+                        &ldquo;{t.shortText}&rdquo;
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-4 text-xs font-bold text-eden-ink">
+                    — {t.guestName}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl bg-eden-inset/70 border border-dashed border-[#C5A059]/35 p-6 text-center text-xs sm:text-sm text-eden-muted">
+              Upload your stay video or photos on our{" "}
+              <Link href="/testimonials" className="font-bold text-[#C5A059] underline">
+                Testimonials page
+              </Link>{" "}
+              to get your personal 10% off booking voucher!
+            </div>
+          )}
+        </section>
+      </ScrollReveal>
+
       {/* 8. EXPLORE MURUDESHWAR & THE COAST TEASER */}
       <ScrollReveal>
         <div className="overflow-hidden rounded-[32px] border border-canva-camel/30 bg-canva-forest p-6 sm:p-10 lg:p-12 text-white shadow-2xl">
@@ -464,6 +595,10 @@ export default async function HomePage() {
                   <div>
                     <span className="font-bold text-canva-camel">Tariffs: </span>
                     {primaryRoom?.pricingNote || "Provided upon enquiry only"}
+                    From ₹{pricing.oneAdultRoomOnly}/night (1 person) & ₹{pricing.twoAdultsRoomOnly}/night (2 persons) •{" "}
+                    <Link href="/book" className="underline text-[#C5A059] font-semibold">
+                      Book Online with Razorpay
+                    </Link>
                   </div>
                 </div>
               </div>
