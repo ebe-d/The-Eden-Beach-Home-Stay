@@ -22,6 +22,7 @@ export type PlacementPreviewVariant =
   | "welcome-tall"
   | "welcome-inset"
   | "room-card"
+  | "package-card"
   | "gallery-card"
   | "coast-card"
   | "about-card";
@@ -401,6 +402,40 @@ function PlacementMockup({
               <p className="text-[11px] text-[#F5F2EB]/80 line-clamp-1 mt-0.5">
                 {meta.caption}
               </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "package-card") {
+    return (
+      <div className="max-w-sm">
+        <div className="overflow-hidden rounded-[22px] border border-[#C5A059]/35 bg-[#0E1829] text-white shadow-lg">
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/40">
+            <CoastalImage
+              src={url}
+              alt={meta?.title || "Package card preview"}
+              fill
+              sizes="360px"
+              className="object-cover"
+            />
+            {meta?.badge && (
+              <span className="absolute top-3 left-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
+                {meta.badge}
+              </span>
+            )}
+          </div>
+          <div className="border-t border-[#C5A059]/20 p-4 space-y-1">
+            <p className="text-[10px] uppercase tracking-wider text-[#F5F2EB]/75">
+              {meta?.subtitle || "Up to 4 guests | 1 Main Bed + Optional Extra Sleeping Arrangements"}
+            </p>
+            <h4 className="font-serif text-lg font-medium text-white truncate">
+              {meta?.title || "Package Option"}
+            </h4>
+            {meta?.caption && (
+              <p className="text-xs text-[#F5F2EB]/80 line-clamp-2">{meta.caption}</p>
             )}
           </div>
         </div>

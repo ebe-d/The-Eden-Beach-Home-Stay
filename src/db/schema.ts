@@ -18,13 +18,29 @@ export type FacilityItem = {
 
 export type PackageItem = {
   id: string;
-  slug: "room-only" | "breakfast-one-meal";
+  slug: string;
   title: string;
   subtitle: string;
   description: string;
   inclusions: string[];
   badge: string;
   enquiryPackageValue: "Room Only" | "Breakfast + Lunch" | "Breakfast + Dinner";
+  imageUrl?: string;
+  guestCapacityText?: string;
+  bedInfoText?: string;
+  supportingText?: string;
+  ctaLabel?: string;
+  detailsLabel?: string;
+  detailsHref?: string;
+  isVisible?: boolean;
+  sortOrder?: number;
+};
+
+export type AccommodationSectionConfig = {
+  eyebrow: string;
+  heading: string;
+  buttonText: string;
+  buttonHref: string;
 };
 
 export const GALLERY_CATEGORIES = [
@@ -64,6 +80,47 @@ export const COAST_DESTINATIONS = [
 ] as const;
 
 export type CoastDestination = (typeof COAST_DESTINATIONS)[number];
+
+const LEGACY_COAST_DESTINATION_MAP: Record<string, CoastDestination> = {
+  bhatkal: "Bhatkal",
+  "bhatkal and nearby attractions": "Bhatkal",
+  murdeshwar: "Murdeshwar",
+  murudeshwar: "Murdeshwar",
+  honnavar: "Honnavar",
+  "honnavar and kasarkod": "Honnavar",
+  kumta: "Kumta",
+  "kumta and western ghats": "Kumta",
+  gokarna: "Gokarna",
+  "gokarna beaches and temples": "Gokarna",
+  "longer day trips": "Gokarna",
+};
+
+/** Maps legacy Explore Coast destination strings to a canonical COAST_DESTINATIONS value, or null if unrecognized. */
+export function tryNormalizeCoastDestination(value: string): CoastDestination | null {
+  const trimmed = value.trim();
+  if ((COAST_DESTINATIONS as readonly string[]).includes(trimmed)) {
+    return trimmed as CoastDestination;
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (LEGACY_COAST_DESTINATION_MAP[lower]) {
+    return LEGACY_COAST_DESTINATION_MAP[lower];
+  }
+  if (lower.includes("bhatkal")) return "Bhatkal";
+  if (lower.includes("murudeshwar") || lower.includes("murdeshwar")) return "Murdeshwar";
+  if (lower.includes("honnavar") || lower.includes("kasarkod")) return "Honnavar";
+  if (lower.includes("kumta") || lower.includes("western ghats")) return "Kumta";
+  if (lower.includes("gokarna")) return "Gokarna";
+  return null;
+}
+
+/** Normalizes any stored destination string to a canonical COAST_DESTINATIONS value for rendering/editing. */
+export function normalizeCoastDestination(
+  value: string,
+  fallback: CoastDestination = "Gokarna"
+): CoastDestination {
+  return tryNormalizeCoastDestination(value) ?? fallback;
+}
 
 export const AVAILABILITY_STATUSES = [
   "Unavailable",
@@ -228,6 +285,7 @@ export const homepageContent = pgTable("homepage_content", {
   welcomeImagesJson: jsonb("welcome_images_json").$type<string[]>().notNull().default([]),
   experiencesJson: jsonb("experiences_json").$type<ExperienceItem[]>().notNull().default([]),
   sectionsVisibilityJson: jsonb("sections_visibility_json").$type<SectionVisibility>().notNull(),
+  accommodationSectionJson: jsonb("accommodation_section_json").$type<AccommodationSectionConfig>(),
   isPublished: boolean("is_published").notNull().default(true),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -489,5 +547,11 @@ export const bookings = pgTable("bookings", {
   paidAt: timestamp("paid_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const publishedSnapshots = pgTable("published_snapshots", {
+  key: text("key").primaryKey(),
+  dataJson: jsonb("data_json").$type<unknown>().notNull(),
+  publishedAt: timestamp("published_at").defaultNow().notNull(),
 });
 

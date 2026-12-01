@@ -39,6 +39,20 @@ export async function ensureCmsTablesExist(db: ReturnType<typeof getDb>) {
       );
     `
   );
+  await executeSafe(
+    db,
+    sql`ALTER TABLE homepage_content ADD COLUMN IF NOT EXISTS accommodation_section_json JSONB;`
+  );
+  await executeSafe(
+    db,
+    sql`
+      CREATE TABLE IF NOT EXISTS published_snapshots (
+        key TEXT PRIMARY KEY,
+        data_json JSONB NOT NULL,
+        published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+      );
+    `
+  );
 
   // 2. rooms table
   await executeSafe(

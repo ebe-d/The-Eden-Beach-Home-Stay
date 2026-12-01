@@ -174,6 +174,7 @@ export function AdminDashboardClient({
         notify(data.error || "Failed to publish changes.", true);
         return;
       }
+      setHomepage((prev) => ({ ...prev, isPublished: true }));
       router.refresh();
       notify("All public pages refreshed with your latest edits and photos!");
     } catch {
@@ -526,9 +527,13 @@ export function AdminDashboardClient({
         {activeTab === "homepage" && (
           <AdminHomepageTab
             initialContent={homepage}
+            initialSettings={settings}
             mediaItems={media}
             onMediaUploaded={handleMediaUploaded}
             onContentSaved={setHomepage}
+            onSettingsSaved={setSettings}
+            onPublishLive={handlePublishAll}
+            publishing={publishing}
             onFeedback={notify}
           />
         )}

@@ -4,6 +4,7 @@ import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureCmsTablesExist } from "@/db/auto-migrate";
 import {
   DEFAULT_ABOUT_CONTENT,
+  DEFAULT_ACCOMMODATION_SECTION,
   DEFAULT_COAST_GUIDES,
   DEFAULT_GALLERY_IMAGES,
   DEFAULT_HOMEPAGE_CONTENT,
@@ -44,13 +45,14 @@ import {
   homepageContent,
   mediaItems,
   pricingSettings,
+  publishedSnapshots,
   rooms,
   seoSettings,
   siteSettings,
   themeSettings,
   themes,
   GALLERY_CATEGORIES,
-  type CoastDestination,
+  normalizeCoastDestination,
   type GalleryCategory,
 } from "@/db/schema";
 import { resolveEffectiveThemeId } from "./theme-utils";
@@ -71,10 +73,69 @@ export const CACHE_TAGS = {
   testimonials: "guest-testimonials",
 } as const;
 
+export async function readPublishedSnapshot<T>(key: string): Promise<T | null> {
+  if (!isDatabaseConfigured()) return null;
+  try {
+    const db = getDb();
+    await ensureCmsTablesExist(db);
+    const [row] = await db
+      .select()
+      .from(publishedSnapshots)
+      .where(eq(publishedSnapshots.key, key))
+      .limit(1);
+    return (row?.dataJson as T) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertPublishedSnapshot(key: string, data: unknown): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+  const db = getDb();
+  await ensureCmsTablesExist(db);
+  await db
+    .insert(publishedSnapshots)
+    .values({
+      key,
+      dataJson: data,
+      publishedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: publishedSnapshots.key,
+      set: {
+        dataJson: data,
+        publishedAt: new Date(),
+      },
+    });
+}
+
+export async function ensurePublishedSnapshotExists<T>(
+  key: string,
+  loadLiveFallback: () => Promise<T>
+): Promise<void> {
+  if (!isDatabaseConfigured()) return;
+  const existing = await readPublishedSnapshot<T>(key);
+  if (existing !== null) return;
+  const fallbackData = await loadLiveFallback();
+  const db = getDb();
+  await ensureCmsTablesExist(db);
+  await db
+    .insert(publishedSnapshots)
+    .values({
+      key,
+      dataJson: fallbackData,
+      publishedAt: new Date(),
+    })
+    .onConflictDoNothing();
+}
+
 export async function getSiteSettings(): Promise<PublicSiteSettings> {
   "use cache";
   cacheTag(CACHE_TAGS.settings);
   cacheLife("minutes");
+
+  const snapshot = await readPublishedSnapshot<PublicSiteSettings>("settings");
+  if (snapshot) return snapshot;
 
   return readSiteSettingsUncached();
 }
@@ -123,7 +184,22 @@ export async function readSiteSettingsUncached(): Promise<PublicSiteSettings> {
           : DEFAULT_SITE_SETTINGS.facilities,
       packages:
         Array.isArray(row.packagesJson) && row.packagesJson.length > 0
-          ? row.packagesJson
+          ? row.packagesJson.map((pkg, idx) => ({
+              ...pkg,
+              inclusions: Array.isArray(pkg.inclusions)
+                ? pkg.inclusions.map((inc) =>
+                    inc.trim() ===
+                    "2 main beds (up to 2 optional add-on beds on request, max 4 guests)"
+                      ? "1 Main Bed + Optional Extra Sleeping Arrangements (max 4 guests)"
+                      : inc
+                  )
+                : [],
+              guestCapacityText: pkg.guestCapacityText ?? "Up to 4 guests",
+              bedInfoText:
+                pkg.bedInfoText ?? "1 Main Bed + Optional Extra Sleeping Arrangements",
+              isVisible: pkg.isVisible ?? true,
+              sortOrder: typeof pkg.sortOrder === "number" ? pkg.sortOrder : idx + 1,
+            }))
           : DEFAULT_SITE_SETTINGS.packages,
       beveragesNote: row.beveragesNote,
     };
@@ -236,9 +312,9 @@ export async function getCoastGuides(): Promise<PublicCoastGuideSpot[]> {
     const rows = await db
       .select()
       .from(coastGuides)
-      .where(eq(coastGuides.isVisible, true))
       .orderBy(asc(coastGuides.sortOrder), asc(coastGuides.id));
 
+    // Only fall back to DEFAULT_COAST_GUIDES when the database table is completely empty
     if (rows.length === 0) {
       return DEFAULT_COAST_GUIDES;
     }
@@ -247,35 +323,26 @@ export async function getCoastGuides(): Promise<PublicCoastGuideSpot[]> {
       DEFAULT_COAST_GUIDES.map((d) => [d.spotName.toLowerCase().trim(), d])
     );
 
-    const enriched: PublicCoastGuideSpot[] = rows.map((row) => {
-      const match = defaultMap.get(row.spotName.toLowerCase().trim());
-      return {
-        id: row.id,
-        destination: row.destination as CoastDestination,
-        spotName: row.spotName,
-        shortDescription: row.shortDescription,
-        visitorNotes: row.visitorNotes,
-        mapUrl: row.mapUrl,
-        imageUrl: row.imageUrl,
-        sortOrder: row.sortOrder,
-        isVisible: row.isVisible,
-        categoryBadge: match?.categoryBadge,
-        interestingFacts: match?.interestingFacts,
-        distanceFromHomestay: match?.distanceFromHomestay,
-        locationArea: match?.locationArea,
-      };
-    });
-
-    const existingNames = new Set(
-      rows.map((r) => r.spotName.toLowerCase().trim())
-    );
-    for (const defSpot of DEFAULT_COAST_GUIDES) {
-      if (!existingNames.has(defSpot.spotName.toLowerCase().trim())) {
-        enriched.push(defSpot);
-      }
-    }
-
-    return enriched.sort((a, b) => a.sortOrder - b.sortOrder);
+    return rows
+      .filter((row) => row.isVisible)
+      .map((row) => {
+        const match = defaultMap.get(row.spotName.toLowerCase().trim());
+        return {
+          id: row.id,
+          destination: normalizeCoastDestination(row.destination),
+          spotName: row.spotName,
+          shortDescription: row.shortDescription,
+          visitorNotes: row.visitorNotes,
+          mapUrl: row.mapUrl,
+          imageUrl: row.imageUrl,
+          sortOrder: row.sortOrder,
+          isVisible: row.isVisible,
+          categoryBadge: match?.categoryBadge,
+          interestingFacts: match?.interestingFacts,
+          distanceFromHomestay: match?.distanceFromHomestay,
+          locationArea: match?.locationArea,
+        };
+      });
   } catch {
     return DEFAULT_COAST_GUIDES;
   }
@@ -294,7 +361,7 @@ export async function getAdminCoastGuides(): Promise<PublicCoastGuideSpot[]> {
 
   return rows.map((row) => ({
     id: row.id,
-    destination: row.destination as CoastDestination,
+    destination: normalizeCoastDestination(row.destination),
     spotName: row.spotName,
     shortDescription: row.shortDescription,
     visitorNotes: row.visitorNotes,
@@ -351,6 +418,9 @@ export async function getHomepageContent(): Promise<PublicHomepageContent> {
   cacheTag(CACHE_TAGS.homepage);
   cacheLife("minutes");
 
+  const snapshot = await readPublishedSnapshot<PublicHomepageContent>("homepage");
+  if (snapshot) return snapshot;
+
   return readHomepageContentUncached();
 }
 
@@ -391,6 +461,9 @@ export async function readHomepageContentUncached(): Promise<PublicHomepageConte
           ? row.experiencesJson
           : DEFAULT_HOMEPAGE_CONTENT.experiences,
       sectionsVisibility: row.sectionsVisibilityJson || DEFAULT_HOMEPAGE_CONTENT.sectionsVisibility,
+      accommodationSection: row.accommodationSectionJson?.heading
+        ? { ...DEFAULT_ACCOMMODATION_SECTION, ...row.accommodationSectionJson }
+        : DEFAULT_ACCOMMODATION_SECTION,
       isPublished: row.isPublished,
     };
   } catch {
