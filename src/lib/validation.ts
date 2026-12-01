@@ -126,13 +126,41 @@ export const facilityItemSchema = z.object({
 
 export const packageItemSchema = z.object({
   id: z.string().trim().min(1).max(60),
-  slug: z.enum(["room-only", "breakfast-one-meal"]),
+  slug: z.string().trim().min(1).max(80),
   title: z.string().trim().min(2).max(120),
   subtitle: z.string().trim().min(2).max(180),
   description: z.string().trim().min(4).max(700),
   inclusions: z.array(z.string().trim().min(2).max(200)).min(1).max(10),
   badge: z.string().trim().min(2).max(60),
   enquiryPackageValue: z.enum(PACKAGE_OPTIONS),
+  imageUrl: z
+    .string()
+    .trim()
+    .refine((val) => val === "" || isValidHttpOrLocalUrl(val), {
+      message: "Provide a valid http(s) or local image URL.",
+    })
+    .optional()
+    .default(""),
+  guestCapacityText: z.string().trim().max(120).optional().default("Up to 4 guests"),
+  bedInfoText: z
+    .string()
+    .trim()
+    .max(180)
+    .optional()
+    .default("1 Main Bed + Optional Extra Sleeping Arrangements"),
+  supportingText: z.string().trim().max(220).optional().default(""),
+  ctaLabel: z.string().trim().max(60).optional().default("Book Now"),
+  detailsLabel: z.string().trim().max(60).optional().default("More Details"),
+  detailsHref: z
+    .string()
+    .trim()
+    .refine((val) => val === "" || isValidHttpOrLocalUrl(val), {
+      message: "Provide a valid destination URL or relative path.",
+    })
+    .optional()
+    .default("/stay"),
+  isVisible: z.boolean().optional().default(true),
+  sortOrder: z.coerce.number().int().min(0).max(999).optional().default(0),
 });
 
 export const settingsUpdateSchema = z.object({
@@ -165,7 +193,7 @@ export const settingsUpdateSchema = z.object({
   checkInNote: z.string().trim().min(2).max(300),
   bookingDisclaimer: z.string().trim().min(5).max(500),
   facilities: z.array(facilityItemSchema).min(1).max(12),
-  packages: z.array(packageItemSchema).min(1).max(4),
+  packages: z.array(packageItemSchema).min(1).max(8),
   beveragesNote: z.string().trim().min(5).max(500),
 });
 

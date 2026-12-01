@@ -80,6 +80,7 @@ export async function POST() {
       welcomeImagesJson: DEFAULT_HOMEPAGE_CONTENT.welcomeImages,
       experiencesJson: DEFAULT_HOMEPAGE_CONTENT.experiences,
       sectionsVisibilityJson: DEFAULT_HOMEPAGE_CONTENT.sectionsVisibility,
+      accommodationSectionJson: DEFAULT_HOMEPAGE_CONTENT.accommodationSection,
       isPublished: true,
     });
     initializedHomepage = true;

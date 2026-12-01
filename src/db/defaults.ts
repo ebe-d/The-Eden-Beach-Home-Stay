@@ -1,4 +1,5 @@
 import type {
+  AccommodationSectionConfig,
   CoastDestination,
   ExperienceItem,
   FacilityItem,
@@ -68,6 +69,7 @@ export type PublicHomepageContent = {
   welcomeImages: string[];
   experiences: ExperienceItem[];
   sectionsVisibility: SectionVisibility;
+  accommodationSection?: AccommodationSectionConfig;
   isPublished: boolean;
 };
 
@@ -193,36 +195,61 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
   {
     id: "room-only",
     slug: "room-only",
-    title: "Room Only",
+    title: "Room Only Package",
     subtitle: "Accommodation only • Price on enquiry",
     description:
-      "Pure beachfront rest with full access to our one private room, air conditioning, Wi-Fi, and private bathroom. Ideal if you plan to explore local coastal eateries at your own pace.",
+      "Pure beachfront rest with exclusive use of our private room, air conditioning, Wi-Fi, and private bathroom. Perfect if you plan to explore regional coastal eateries at your own pace.",
     inclusions: [
-      "Exclusive use of the single private beachfront room",
+      "One private room exclusively for your party",
       "1 Main Bed + Optional Extra Sleeping Arrangements (max 4 guests)",
-      "Air conditioning, Wi-Fi, and private bathroom",
-      "Direct beachfront setting in Murdeshwar",
+      "AC comfort, Wi-Fi, and private bathroom",
+      "Direct access to Tudalli Beach in Bailur",
     ],
-    badge: "Price on enquiry",
+    badge: "Accommodation Only",
     enquiryPackageValue: "Room Only",
+    imageUrl: "",
+    guestCapacityText: "Up to 4 guests",
+    bedInfoText: "1 Main Bed + Optional Extra Sleeping Arrangements",
+    supportingText: "",
+    ctaLabel: "Book Now",
+    detailsLabel: "More Details",
+    detailsHref: "/stay",
+    isVisible: true,
+    sortOrder: 1,
   },
   {
     id: "breakfast-one-meal",
     slug: "breakfast-one-meal",
-    title: "Breakfast + One Meal",
+    title: "Breakfast + Meal Package",
     subtitle: "Breakfast + choice of Lunch or Dinner • Price on enquiry",
     description:
-      "Wake up to a fresh morning breakfast by the sea, paired with your choice of either a coastal lunch or a relaxed evening dinner prepared for your stay.",
+      "Wake up to fresh morning breakfast by the sea, paired with your choice of either an authentic coastal lunch or a relaxed evening dinner prepared for your stay.",
     inclusions: [
-      "Accommodation in the private beachfront room (up to 4 guests)",
-      "Fresh breakfast included each morning of your stay",
-      "Guest's choice of either Lunch or Dinner per day",
+      "Private beachfront room (up to 4 guests)",
+      "Fresh daily morning breakfast included",
+      "Guest choice of Lunch or Dinner",
       "Air conditioning, Wi-Fi, and private bathroom",
     ],
-    badge: "Price on enquiry",
+    badge: "Stay + Dining Included",
     enquiryPackageValue: "Breakfast + Dinner",
+    imageUrl: "",
+    guestCapacityText: "Up to 4 guests",
+    bedInfoText: "1 Main Bed + Optional Extra Sleeping Arrangements",
+    supportingText: "Breakfast + choice of Lunch or Dinner",
+    ctaLabel: "Book Now",
+    detailsLabel: "More Details",
+    detailsHref: "/packages",
+    isVisible: true,
+    sortOrder: 2,
   },
 ];
+
+export const DEFAULT_ACCOMMODATION_SECTION: AccommodationSectionConfig = {
+  eyebrow: "Stay & Meal Plans",
+  heading: "Tailored Accommodation Options",
+  buttonText: "View Meal Options",
+  buttonHref: "/packages",
+};
 
 export const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
   businessName: "The Eden – Beach Homestay",
@@ -702,6 +729,7 @@ export const DEFAULT_HOMEPAGE_CONTENT: PublicHomepageContent = {
     coast: true,
     enquiry: true,
   },
+  accommodationSection: DEFAULT_ACCOMMODATION_SECTION,
   isPublished: true,
 };
 

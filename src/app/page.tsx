@@ -286,9 +286,9 @@ export default async function HomePage() {
           <ScrollReveal delay={0.06}>
             <AccommodationShowcase
               settings={settings}
+              homepage={homepage}
               gallery={gallery}
               rooms={rooms}
-              pricing={pricing}
             />
           </ScrollReveal>
         </section>

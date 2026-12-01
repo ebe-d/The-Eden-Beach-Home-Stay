@@ -23,17 +23,19 @@ function getPool(): Pool {
   }
 
   if (!globalThis.__edenPgPool) {
-    const needsSsl =
-      connectionString.includes("sslmode=require") ||
-      connectionString.includes(".neon.tech") ||
-      connectionString.includes(".supabase.co") ||
-      process.env.PGSSLMODE === "require";
+    const explicitVerifyFull = connectionString.includes("sslmode=verify-full");
+    const needsCompatSsl =
+      !explicitVerifyFull &&
+      (connectionString.includes("sslmode=require") ||
+        connectionString.includes(".neon.tech") ||
+        connectionString.includes(".supabase.co") ||
+        process.env.PGSSLMODE === "require");
 
     globalThis.__edenPgPool = new Pool({
       connectionString,
       max: 10,
       connectionTimeoutMillis: 4000,
-      ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+      ssl: needsCompatSsl ? { rejectUnauthorized: false } : undefined,
     });
   }
 

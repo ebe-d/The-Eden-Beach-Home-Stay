@@ -18,13 +18,29 @@ export type FacilityItem = {
 
 export type PackageItem = {
   id: string;
-  slug: "room-only" | "breakfast-one-meal";
+  slug: string;
   title: string;
   subtitle: string;
   description: string;
   inclusions: string[];
   badge: string;
   enquiryPackageValue: "Room Only" | "Breakfast + Lunch" | "Breakfast + Dinner";
+  imageUrl?: string;
+  guestCapacityText?: string;
+  bedInfoText?: string;
+  supportingText?: string;
+  ctaLabel?: string;
+  detailsLabel?: string;
+  detailsHref?: string;
+  isVisible?: boolean;
+  sortOrder?: number;
+};
+
+export type AccommodationSectionConfig = {
+  eyebrow: string;
+  heading: string;
+  buttonText: string;
+  buttonHref: string;
 };
 
 export const GALLERY_CATEGORIES = [
@@ -269,6 +285,7 @@ export const homepageContent = pgTable("homepage_content", {
   welcomeImagesJson: jsonb("welcome_images_json").$type<string[]>().notNull().default([]),
   experiencesJson: jsonb("experiences_json").$type<ExperienceItem[]>().notNull().default([]),
   sectionsVisibilityJson: jsonb("sections_visibility_json").$type<SectionVisibility>().notNull(),
+  accommodationSectionJson: jsonb("accommodation_section_json").$type<AccommodationSectionConfig>(),
   isPublished: boolean("is_published").notNull().default(true),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -530,5 +547,11 @@ export const bookings = pgTable("bookings", {
   paidAt: timestamp("paid_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const publishedSnapshots = pgTable("published_snapshots", {
+  key: text("key").primaryKey(),
+  dataJson: jsonb("data_json").$type<unknown>().notNull(),
+  publishedAt: timestamp("published_at").defaultNow().notNull(),
 });
 

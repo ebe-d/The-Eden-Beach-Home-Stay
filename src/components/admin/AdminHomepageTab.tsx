@@ -1,37 +1,93 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Eye,
   Globe,
   Loader2,
   Plus,
+  RefreshCw,
   Save,
   Trash2,
 } from "lucide-react";
-import type { PublicHomepageContent, PublicMediaItem } from "@/db/defaults";
-import type { ExperienceItem, HeroSlide, SectionVisibility } from "@/db/schema";
+import {
+  DEFAULT_ACCOMMODATION_SECTION,
+  DEFAULT_PACKAGES,
+  type PublicHomepageContent,
+  type PublicMediaItem,
+  type PublicSiteSettings,
+} from "@/db/defaults";
+import type {
+  AccommodationSectionConfig,
+  ExperienceItem,
+  HeroSlide,
+  PackageItem,
+  SectionVisibility,
+} from "@/db/schema";
 import { CoastalImage } from "@/components/CoastalImage";
 import { AdminImageUploadPreview } from "./AdminImageUploadPreview";
+import { AdminPackagesShowcaseEditor } from "./AdminPackagesShowcaseEditor";
 
 export function AdminHomepageTab({
   initialContent,
+  initialSettings,
   mediaItems,
   onMediaUploaded,
   onContentSaved,
+  onSettingsSaved,
+  onPublishLive,
+  publishing = false,
   onFeedback,
 }: {
   initialContent: PublicHomepageContent;
+  initialSettings: PublicSiteSettings;
   mediaItems: PublicMediaItem[];
   onMediaUploaded?: (items: PublicMediaItem[]) => void;
   onContentSaved?: (next: PublicHomepageContent) => void;
+  onSettingsSaved?: (next: PublicSiteSettings) => void;
+  onPublishLive?: () => Promise<void>;
+  publishing?: boolean;
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
-  const [content, setContent] = useState<PublicHomepageContent>(initialContent);
+  const [content, setContent] = useState<PublicHomepageContent>({
+    ...initialContent,
+    accommodationSection:
+      initialContent.accommodationSection || DEFAULT_ACCOMMODATION_SECTION,
+  });
   const [savedContent, setSavedContent] = useState<PublicHomepageContent>(initialContent);
+  const [packages, setPackages] = useState<PackageItem[]>(
+    initialSettings.packages?.length
+      ? initialSettings.packages
+      : DEFAULT_PACKAGES
+  );
+  const [savedPackages, setSavedPackages] = useState<PackageItem[]>(
+    initialSettings.packages?.length
+      ? initialSettings.packages
+      : DEFAULT_PACKAGES
+  );
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [inlineFeedback, setInlineFeedback] = useState<{
+    msg: string;
+    isError?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!dirty) {
+      setContent({
+        ...initialContent,
+        accommodationSection:
+          initialContent.accommodationSection || DEFAULT_ACCOMMODATION_SECTION,
+      });
+      setSavedContent(initialContent);
+      const nextPkgs = initialSettings.packages?.length
+        ? initialSettings.packages
+        : DEFAULT_PACKAGES;
+      setPackages(nextPkgs);
+      setSavedPackages(nextPkgs);
+    }
+  }, [initialContent, initialSettings, dirty]);
 
   function updateField<K extends keyof PublicHomepageContent>(
     key: K,
@@ -75,26 +131,106 @@ export function AdminHomepageTab({
     );
   }
 
+  function updateAccommodationSection(nextSection: AccommodationSectionConfig) {
+    setContent((prev) => ({ ...prev, accommodationSection: nextSection }));
+    setDirty(true);
+  }
+
+  function updatePackages(nextPackages: PackageItem[]) {
+    setPackages(nextPackages);
+    setDirty(true);
+  }
+
   async function handleSave() {
     setSaving(true);
+    setInlineFeedback(null);
     try {
-      const res = await fetch("/api/admin/homepage", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(content),
+      const cleanedPackages = packages.map((pkg, idx) => {
+        const cleanedInclusions = (pkg.inclusions || [])
+          .map((line) => line.trim())
+          .filter((line) => line.length >= 2);
+        return {
+          ...pkg,
+          title: pkg.title.trim(),
+          subtitle: pkg.subtitle.trim() || "Price on enquiry",
+          badge: pkg.badge.trim() || "Price on enquiry",
+          description: pkg.description.trim(),
+          imageUrl: (pkg.imageUrl || "").trim(),
+          guestCapacityText: (pkg.guestCapacityText || "Up to 4 guests").trim(),
+          bedInfoText: (
+            pkg.bedInfoText ||
+            "1 Main Bed + Optional Extra Sleeping Arrangements"
+          ).trim(),
+          supportingText: (pkg.supportingText || "").trim(),
+          ctaLabel: (pkg.ctaLabel || "Book Now").trim(),
+          detailsLabel: (pkg.detailsLabel || "More Details").trim(),
+          detailsHref: (pkg.detailsHref || "/stay").trim(),
+          isVisible: pkg.isVisible !== false,
+          sortOrder: typeof pkg.sortOrder === "number" ? pkg.sortOrder : idx + 1,
+          inclusions:
+            cleanedInclusions.length > 0
+              ? cleanedInclusions
+              : ["Private beachfront room stay (max 4 guests)"],
+        };
       });
-      const data = await res.json();
-      if (!res.ok) {
-        onFeedback(data.error || "Failed to save homepage.", true);
+
+      // 1. Save Homepage content + Tailored Accommodation header as draft (publish: false)
+      const [homeRes, settingsRes] = await Promise.all([
+        fetch("/api/admin/homepage", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...content, publish: false }),
+        }),
+        fetch("/api/admin/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...initialSettings,
+            packages: cleanedPackages,
+            publish: false,
+          }),
+        }),
+      ]);
+
+      const homeData = await homeRes.json();
+      if (!homeRes.ok) {
+        const msg = homeData.error || "Failed to save homepage draft.";
+        setInlineFeedback({ msg, isError: true });
+        onFeedback(msg, true);
         return;
       }
-      setContent(data.content);
-      setSavedContent(data.content);
-      onContentSaved?.(data.content);
+
+      const settingsData = await settingsRes.json();
+      if (!settingsRes.ok || !settingsData.settings) {
+        const msg =
+          settingsData.error || "Failed to save accommodation packages.";
+        setInlineFeedback({ msg, isError: true });
+        onFeedback(msg, true);
+        return;
+      }
+
+      const savedHome: PublicHomepageContent = {
+        ...homeData.content,
+        isPublished: false,
+      };
+      setContent(savedHome);
+      setSavedContent(savedHome);
+      onContentSaved?.(savedHome);
+
+      const savedNextPkgs = settingsData.settings.packages || cleanedPackages;
+      setPackages(savedNextPkgs);
+      setSavedPackages(savedNextPkgs);
+      onSettingsSaved?.(settingsData.settings);
+
       setDirty(false);
-      onFeedback("Homepage content saved and published to main site!");
+      const okMsg =
+        "Changes saved privately to database! Click Publish Live when ready for visitors to see them.";
+      setInlineFeedback({ msg: okMsg });
+      onFeedback(okMsg);
     } catch {
-      onFeedback("Network error while saving homepage.", true);
+      const errMsg = "Network error while saving changes.";
+      setInlineFeedback({ msg: errMsg, isError: true });
+      onFeedback(errMsg, true);
     } finally {
       setSaving(false);
     }
@@ -118,11 +254,15 @@ export function AdminHomepageTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {dirty && (
+          {dirty ? (
             <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700">
               Unsaved changes
             </span>
-          )}
+          ) : !content.isPublished ? (
+            <span className="rounded-full bg-[#C5A059]/20 px-3 py-1 text-xs font-bold text-[#9A7835] dark:text-[#DFBA73]">
+              Draft Saved (Unpublished)
+            </span>
+          ) : null}
           <button
             type="button"
             onClick={() => setShowPreview(!showPreview)}
@@ -138,8 +278,23 @@ export function AdminHomepageTab({
             className="canva-btn-camel flex items-center gap-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            <span>Save Changes</span>
+            <span>{saving ? "Saving..." : "Save Changes"}</span>
           </button>
+          {onPublishLive && (
+            <button
+              type="button"
+              onClick={onPublishLive}
+              disabled={publishing || saving}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#070D18] px-4 py-2 text-xs font-bold text-[#DFBA73] border border-[#C5A059]/40 shadow-sm hover:bg-[#0E1829] disabled:opacity-50"
+            >
+              {publishing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              <span>Publish Live</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -395,6 +550,28 @@ export function AdminHomepageTab({
           </div>
         </div>
       </section>
+
+      {/* Section 2B: Tailored Accommodation Options Editor */}
+      <AdminPackagesShowcaseEditor
+        sectionConfig={
+          content.accommodationSection || DEFAULT_ACCOMMODATION_SECTION
+        }
+        packages={packages}
+        savedPackages={savedPackages}
+        mediaItems={mediaItems}
+        isPublished={content.isPublished}
+        dirty={dirty}
+        saving={saving}
+        publishing={publishing}
+        inlineFeedback={inlineFeedback}
+        onDismissFeedback={() => setInlineFeedback(null)}
+        onChangeSection={updateAccommodationSection}
+        onChangePackages={updatePackages}
+        onMediaUploaded={onMediaUploaded}
+        onFeedback={onFeedback}
+        onSaveChanges={handleSave}
+        onPublishLive={onPublishLive}
+      />
 
       {/* Section 3: Bespoke Experiences */}
       <section className="glass-card rounded-[28px] p-6 sm:p-8 border border-eden-line/60 space-y-6">
