@@ -50,7 +50,7 @@ import {
   themeSettings,
   themes,
   GALLERY_CATEGORIES,
-  type CoastDestination,
+  normalizeCoastDestination,
   type GalleryCategory,
 } from "@/db/schema";
 import { resolveEffectiveThemeId } from "./theme-utils";
@@ -236,9 +236,9 @@ export async function getCoastGuides(): Promise<PublicCoastGuideSpot[]> {
     const rows = await db
       .select()
       .from(coastGuides)
-      .where(eq(coastGuides.isVisible, true))
       .orderBy(asc(coastGuides.sortOrder), asc(coastGuides.id));
 
+    // Only fall back to DEFAULT_COAST_GUIDES when the database table is completely empty
     if (rows.length === 0) {
       return DEFAULT_COAST_GUIDES;
     }
@@ -247,35 +247,26 @@ export async function getCoastGuides(): Promise<PublicCoastGuideSpot[]> {
       DEFAULT_COAST_GUIDES.map((d) => [d.spotName.toLowerCase().trim(), d])
     );
 
-    const enriched: PublicCoastGuideSpot[] = rows.map((row) => {
-      const match = defaultMap.get(row.spotName.toLowerCase().trim());
-      return {
-        id: row.id,
-        destination: row.destination as CoastDestination,
-        spotName: row.spotName,
-        shortDescription: row.shortDescription,
-        visitorNotes: row.visitorNotes,
-        mapUrl: row.mapUrl,
-        imageUrl: row.imageUrl,
-        sortOrder: row.sortOrder,
-        isVisible: row.isVisible,
-        categoryBadge: match?.categoryBadge,
-        interestingFacts: match?.interestingFacts,
-        distanceFromHomestay: match?.distanceFromHomestay,
-        locationArea: match?.locationArea,
-      };
-    });
-
-    const existingNames = new Set(
-      rows.map((r) => r.spotName.toLowerCase().trim())
-    );
-    for (const defSpot of DEFAULT_COAST_GUIDES) {
-      if (!existingNames.has(defSpot.spotName.toLowerCase().trim())) {
-        enriched.push(defSpot);
-      }
-    }
-
-    return enriched.sort((a, b) => a.sortOrder - b.sortOrder);
+    return rows
+      .filter((row) => row.isVisible)
+      .map((row) => {
+        const match = defaultMap.get(row.spotName.toLowerCase().trim());
+        return {
+          id: row.id,
+          destination: normalizeCoastDestination(row.destination),
+          spotName: row.spotName,
+          shortDescription: row.shortDescription,
+          visitorNotes: row.visitorNotes,
+          mapUrl: row.mapUrl,
+          imageUrl: row.imageUrl,
+          sortOrder: row.sortOrder,
+          isVisible: row.isVisible,
+          categoryBadge: match?.categoryBadge,
+          interestingFacts: match?.interestingFacts,
+          distanceFromHomestay: match?.distanceFromHomestay,
+          locationArea: match?.locationArea,
+        };
+      });
   } catch {
     return DEFAULT_COAST_GUIDES;
   }
@@ -294,7 +285,7 @@ export async function getAdminCoastGuides(): Promise<PublicCoastGuideSpot[]> {
 
   return rows.map((row) => ({
     id: row.id,
-    destination: row.destination as CoastDestination,
+    destination: normalizeCoastDestination(row.destination),
     spotName: row.spotName,
     shortDescription: row.shortDescription,
     visitorNotes: row.visitorNotes,

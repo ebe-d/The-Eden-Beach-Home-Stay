@@ -5,6 +5,7 @@ import {
   ENQUIRY_STATUSES,
   GALLERY_CATEGORIES,
   PACKAGE_OPTIONS,
+  tryNormalizeCoastDestination,
 } from "@/db/schema";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -182,7 +183,11 @@ export const galleryImageSchema = z.object({
 });
 
 export const coastGuideSchema = z.object({
-  destination: z.enum(COAST_DESTINATIONS),
+  destination: z.preprocess(
+    (val) =>
+      typeof val === "string" ? (tryNormalizeCoastDestination(val) ?? val.trim()) : val,
+    z.enum(COAST_DESTINATIONS)
+  ),
   spotName: z.string().trim().min(2).max(140),
   shortDescription: z.string().trim().min(5).max(600),
   visitorNotes: z.string().trim().min(5).max(600),

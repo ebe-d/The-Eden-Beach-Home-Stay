@@ -1,9 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Loader2, MapPin, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  MapPin,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
 import type { PublicCoastGuideSpot, PublicMediaItem } from "@/db/defaults";
-import { COAST_DESTINATIONS, type CoastDestination } from "@/db/schema";
+import {
+  COAST_DESTINATIONS,
+  normalizeCoastDestination,
+  type CoastDestination,
+} from "@/db/schema";
 import { AdminImageUploadPreview } from "./AdminImageUploadPreview";
 
 export function AdminCoastGuideTab({
@@ -20,6 +35,7 @@ export function AdminCoastGuideTab({
   onFeedback: (msg: string, isError?: boolean) => void;
 }) {
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingVisible, setEditingVisible] = useState(true);
   const [destination, setDestination] = useState<CoastDestination>("Murdeshwar");
   const [spotName, setSpotName] = useState("");
   const [shortDescription, setShortDescription] = useState("");
@@ -29,10 +45,20 @@ export function AdminCoastGuideTab({
   const [savedImageUrl, setSavedImageUrl] = useState("");
   const [sortOrder, setSortOrder] = useState(guides.length + 1);
   const [busy, setBusy] = useState(false);
+  const [formFeedback, setFormFeedback] = useState<{
+    msg: string;
+    isError?: boolean;
+  } | null>(null);
+
+  function reportInline(msg: string, isError = false) {
+    setFormFeedback({ msg, isError });
+    onFeedback(msg, isError);
+  }
 
   function startEdit(spot: PublicCoastGuideSpot) {
     setEditingId(spot.id);
-    setDestination(spot.destination);
+    setEditingVisible(spot.isVisible);
+    setDestination(normalizeCoastDestination(spot.destination));
     setSpotName(spot.spotName);
     setShortDescription(spot.shortDescription);
     setVisitorNotes(spot.visitorNotes);
@@ -40,10 +66,12 @@ export function AdminCoastGuideTab({
     setImageUrl(spot.imageUrl);
     setSavedImageUrl(spot.imageUrl);
     setSortOrder(spot.sortOrder);
+    setFormFeedback(null);
   }
 
-  function resetForm() {
+  function resetForm(preserveFeedback = false) {
     setEditingId(null);
+    setEditingVisible(true);
     setSpotName("");
     setShortDescription("");
     setVisitorNotes("");
@@ -51,11 +79,15 @@ export function AdminCoastGuideTab({
     setImageUrl("");
     setSavedImageUrl("");
     setSortOrder(guides.length + 1);
+    if (!preserveFeedback) {
+      setFormFeedback(null);
+    }
   }
 
   async function saveSpot(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setFormFeedback(null);
     try {
       const endpoint = editingId
         ? `/api/admin/coast-guides/${editingId}`
@@ -66,14 +98,14 @@ export function AdminCoastGuideTab({
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          destination,
+          destination: normalizeCoastDestination(destination),
           spotName,
           shortDescription,
           visitorNotes,
           mapUrl,
           imageUrl,
           sortOrder,
-          isVisible: true,
+          isVisible: editingId ? editingVisible : true,
         }),
       });
       const data = (await res.json()) as {
@@ -81,20 +113,25 @@ export function AdminCoastGuideTab({
         error?: string;
       };
       if (!res.ok || !data.guide) {
-        onFeedback(data.error || "Failed to save guide item.", true);
+        reportInline(data.error || "Failed to save guide item.", true);
         return;
       }
 
+      const savedGuide: PublicCoastGuideSpot = {
+        ...data.guide,
+        destination: normalizeCoastDestination(data.guide.destination),
+      };
+
       if (editingId) {
-        onChange(guides.map((g) => (g.id === editingId ? data.guide! : g)));
-        onFeedback("Updated coastal guide stop.");
+        onChange(guides.map((g) => (g.id === editingId ? savedGuide : g)));
+        reportInline(`Saved changes to "${savedGuide.spotName}".`);
       } else {
-        onChange([...guides, data.guide]);
-        onFeedback("Added coastal guide stop.");
+        onChange([...guides, savedGuide]);
+        reportInline(`Added "${savedGuide.spotName}" to Explore Coast.`);
       }
-      resetForm();
+      resetForm(true);
     } catch {
-      onFeedback("Network error while saving guide item.", true);
+      reportInline("Network error while saving guide item.", true);
     } finally {
       setBusy(false);
     }
@@ -108,12 +145,21 @@ export function AdminCoastGuideTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isVisible: !spot.isVisible }),
       });
-      const data = (await res.json()) as { guide?: PublicCoastGuideSpot };
+      const data = (await res.json()) as { guide?: PublicCoastGuideSpot; error?: string };
       if (!res.ok || !data.guide) {
-        onFeedback("Could not toggle visibility.", true);
+        reportInline(data.error || "Could not toggle visibility.", true);
         return;
       }
-      onChange(guides.map((g) => (g.id === spot.id ? data.guide! : g)));
+      const updatedGuide: PublicCoastGuideSpot = {
+        ...data.guide,
+        destination: normalizeCoastDestination(data.guide.destination),
+      };
+      onChange(guides.map((g) => (g.id === spot.id ? updatedGuide : g)));
+      reportInline(
+        `"${updatedGuide.spotName}" is now ${updatedGuide.isVisible ? "visible" : "hidden"} on the public site.`
+      );
+    } catch {
+      reportInline("Network error while updating visibility.", true);
     } finally {
       setBusy(false);
     }
@@ -126,11 +172,13 @@ export function AdminCoastGuideTab({
         method: "DELETE",
       });
       if (!res.ok) {
-        onFeedback("Could not delete coastal stop.", true);
+        reportInline("Could not delete coastal stop.", true);
         return;
       }
       onChange(guides.filter((g) => g.id !== id));
-      onFeedback("Removed coastal guide stop.");
+      reportInline("Removed coastal guide stop.");
+    } catch {
+      reportInline("Network error while deleting coastal stop.", true);
     } finally {
       setBusy(false);
     }
@@ -149,7 +197,7 @@ export function AdminCoastGuideTab({
           {editingId && (
             <button
               type="button"
-              onClick={resetForm}
+              onClick={() => resetForm()}
               className="rounded-full border border-eden-line bg-eden-inset px-3.5 py-1 text-xs font-semibold text-eden-ink"
             >
               Cancel Edit
@@ -260,20 +308,59 @@ export function AdminCoastGuideTab({
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-eden-btn px-5 py-2.5 text-sm font-semibold text-eden-btn-ink transition hover:bg-eden-btn-hover"
-        >
-          {busy ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : editingId ? (
-            <Save className="h-4 w-4" />
-          ) : (
-            <Plus className="h-4 w-4" />
+        {formFeedback && (
+          <div
+            role="status"
+            className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-semibold ${
+              formFeedback.isError
+                ? "border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-200"
+                : "border border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {formFeedback.isError ? (
+                <AlertCircle className="h-4 w-4 shrink-0" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+              )}
+              <span>{formFeedback.msg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFormFeedback(null)}
+              className="cursor-pointer underline font-bold"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-eden-btn px-5 py-2.5 text-sm font-semibold text-eden-btn-ink transition hover:bg-eden-btn-hover"
+          >
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : editingId ? (
+              <Save className="h-4 w-4" />
+            ) : (
+              <Plus className="h-4 w-4" />
+            )}
+            {busy
+              ? "Saving..."
+              : editingId
+              ? "Update Coastal Stop"
+              : "Add Coastal Stop"}
+          </button>
+
+          {editingId && imageUrl.trim() !== savedImageUrl.trim() && (
+            <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
+              Unsaved photo selection — click Update Coastal Stop to save.
+            </span>
           )}
-          {editingId ? "Update Coastal Stop" : "Add Coastal Stop"}
-        </button>
+        </div>
       </form>
 
       <div className="grid gap-4 md:grid-cols-2">

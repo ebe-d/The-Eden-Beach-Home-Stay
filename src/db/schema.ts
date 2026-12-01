@@ -65,6 +65,47 @@ export const COAST_DESTINATIONS = [
 
 export type CoastDestination = (typeof COAST_DESTINATIONS)[number];
 
+const LEGACY_COAST_DESTINATION_MAP: Record<string, CoastDestination> = {
+  bhatkal: "Bhatkal",
+  "bhatkal and nearby attractions": "Bhatkal",
+  murdeshwar: "Murdeshwar",
+  murudeshwar: "Murdeshwar",
+  honnavar: "Honnavar",
+  "honnavar and kasarkod": "Honnavar",
+  kumta: "Kumta",
+  "kumta and western ghats": "Kumta",
+  gokarna: "Gokarna",
+  "gokarna beaches and temples": "Gokarna",
+  "longer day trips": "Gokarna",
+};
+
+/** Maps legacy Explore Coast destination strings to a canonical COAST_DESTINATIONS value, or null if unrecognized. */
+export function tryNormalizeCoastDestination(value: string): CoastDestination | null {
+  const trimmed = value.trim();
+  if ((COAST_DESTINATIONS as readonly string[]).includes(trimmed)) {
+    return trimmed as CoastDestination;
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (LEGACY_COAST_DESTINATION_MAP[lower]) {
+    return LEGACY_COAST_DESTINATION_MAP[lower];
+  }
+  if (lower.includes("bhatkal")) return "Bhatkal";
+  if (lower.includes("murudeshwar") || lower.includes("murdeshwar")) return "Murdeshwar";
+  if (lower.includes("honnavar") || lower.includes("kasarkod")) return "Honnavar";
+  if (lower.includes("kumta") || lower.includes("western ghats")) return "Kumta";
+  if (lower.includes("gokarna")) return "Gokarna";
+  return null;
+}
+
+/** Normalizes any stored destination string to a canonical COAST_DESTINATIONS value for rendering/editing. */
+export function normalizeCoastDestination(
+  value: string,
+  fallback: CoastDestination = "Gokarna"
+): CoastDestination {
+  return tryNormalizeCoastDestination(value) ?? fallback;
+}
+
 export const AVAILABILITY_STATUSES = [
   "Unavailable",
   "Confirmed Hold",
